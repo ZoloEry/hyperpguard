@@ -21,6 +21,8 @@
 | guardprovider | `flash.sec.miui.com` | 应用特征上传接口 |
 | guardprovider | `detection-aigc.engine.miui.com` | AI 通话预警云检测 |
 | guardprovider | `fraud-detection.engine.miui.com` | 反诈配置拉取 |
+| guardprovider | 隔离进程体检（3.1.11+） | `GuardApplication` 用 `Context#bindIsolatedService` 绑定 `com.miui.guardprovider.zygoteprobe.internal.ZygoteProbeService`（清单里 `useAppZygote + isolatedProcess`，bind-instance 名 `zygoteprobe`），在 app zygote 预加载里核对 SELinux 状态、UID 与进程域。隔离进程与 app zygote 都不在注入范围，故拦**绑定**本身：`android.content.ContextWrapper` / `android.app.ContextImpl` 的 `bindIsolatedService(Intent,int,String,Executor,ServiceConnection)` 中，intent 组件类名以 `ZygoteProbeService` 结尾时返回 false，探针、结果消费与后续上报一并停用，其余绑定走 `proceed()`。判据只用组件类名后缀，不写死混淆类名 |
+| guardprovider | KernelSU 策略探测（3.1.11+） | `android.os.SELinux#checkSELinuxAccess(String,String,String,String) -> boolean`，探测方拿 `u:r:ksu:s0` 当 targetContext 查询 binder call 规则，true 即判为 KernelSU。hook 后仅当参数里出现 `:ksu:` \/ 结尾 `:ksu` 时返回 false（答「不允许」），其它策略查询 `proceed()` 保持原语义。候选要求**唯一**，否则跳过并记 `gp sepolicy skip cands=N` |
 | analytics | `*.miui.com` `*.xiaomi.com` `*.xiaomi.net` | 整域拦截，覆盖 tracking / om.tracking / 区域与备份域 / sdkconfig |
 | analytics | `dns.google` `8.8.8.8` `8.8.4.4` | 6.33.0 国际版 DoH + IP 缓存重试通道 |
 | securitycenter | `virus-engine.sec.miui.com` | 默认关闭：风险应用云查 |

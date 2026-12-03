@@ -369,6 +369,9 @@ public class HookEntry extends XposedModule {
             if (Config.on(Config.K_GP_SCREENGUARD)) {
                 stage("screenCapture", () -> CaptureHooks.screenCapture(this, cl));
             }
+            if (Config.on(Config.K_GP_PROBE) || Config.on(Config.K_GP_SEPOLICY)) {
+                stage("guardProbe", () -> GuardProbeHooks.install(this, cl));
+            }
             netSafe(cl, "guardprovider", r, false);
             return;
     }

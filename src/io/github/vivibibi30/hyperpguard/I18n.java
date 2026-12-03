@@ -110,6 +110,12 @@ final class I18n {
         EN.put("静默录屏", "Silent screen recording");
         EN.put("阻止 createVirtualDisplay 整屏录制，不影响正常截屏",
                 "Blocks createVirtualDisplay; normal screenshots unaffected");
+        EN.put("隔离进程体检", "Isolated-process probe");
+        EN.put("阻止绑定 ZygoteProbeService；SELinux / UID 环境体检与结果上报一并停用",
+                "Blocks binding ZygoteProbeService; the SELinux / UID environment probe and its report stop running");
+        EN.put("KernelSU 策略探测", "KernelSU policy probe");
+        EN.put("带 ksu 目标的 SELinux 策略查询答「不允许」；其它策略查询原样放行",
+                "SELinux policy queries targeting ksu answer \"denied\"; other policy queries pass through unchanged");
         EN.put("引擎日志上传", "Engine log upload");
         EN.put("logupdate.avlyun.sec.miui.com；只影响日志回传，不影响本地查毒与病毒库更新",
                 "logupdate.avlyun.sec.miui.com; only log upload is affected, scanning and database updates still work");

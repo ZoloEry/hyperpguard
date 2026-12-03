@@ -116,6 +116,10 @@ public final class Config {
     public static final String K_GP_ENGINELOG = "block_gp_enginelog";
     public static final String K_GP_CLOUDSCAN = "block_gp_cloudscan";
     public static final String K_GP_SCREENGUARD = "block_gp_screenguard";
+    /** guardprovider 3.1.11+ 的隔离进程体检（ZygoteProbeService，app zygote 预加载） */
+    public static final String K_GP_PROBE = "block_gp_zygote_probe";
+    /** guardprovider 3.1.11+ 的 SELinux 策略探测（KernelSU 域规则查询） */
+    public static final String K_GP_SEPOLICY = "block_gp_sepolicy";
     public static final String K_TRUST_FIND = "block_trust_find";
     public static final String K_G_REGISTRATION = "g_registration";
     public static final String K_G_DMREG = "g_dmregservice";
@@ -289,6 +293,8 @@ public final class Config {
         DEFAULTS.put(K_GP_ENGINELOG, true);
         DEFAULTS.put(K_GP_CLOUDSCAN, false);
         DEFAULTS.put(K_GP_SCREENGUARD, true);
+        DEFAULTS.put(K_GP_PROBE, true);
+        DEFAULTS.put(K_GP_SEPOLICY, true);
         DEFAULTS.put(K_TRUST_FIND, false);
         DEFAULTS.put(K_G_REGISTRATION, true);
         DEFAULTS.put(K_G_DMREG, true);

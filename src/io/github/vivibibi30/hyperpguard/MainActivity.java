@@ -118,6 +118,8 @@ public class MainActivity extends Activity {
                     new Item(T("反诈配置拉取"), T("fraud-detection.engine.miui.com"), Config.K_GUARD_FRAUD),
                     new Item(T("云查上传（Flamingo）"), T("virus-engine.sec.miui.com；关闭后不再上传应用清单，本地病毒库照常"), Config.K_GP_CLOUDSCAN),
                     new Item(T("静默录屏"), T("阻止 createVirtualDisplay 整屏录制，不影响正常截屏"), Config.K_GP_SCREENGUARD),
+                    new Item(T("隔离进程体检"), T("阻止绑定 ZygoteProbeService；SELinux / UID 环境体检与结果上报一并停用"), Config.K_GP_PROBE),
+                    new Item(T("KernelSU 策略探测"), T("带 ksu 目标的 SELinux 策略查询答「不允许」；其它策略查询原样放行"), Config.K_GP_SEPOLICY),
                     new Item(T("引擎日志上传"), T("logupdate.avlyun.sec.miui.com；只影响日志回传，不影响本地查毒与病毒库更新"), Config.K_GP_ENGINELOG),
                     new Item(T("定位（GPS）"), T("只对本应用：位置查询返回空"), Config.K_LOC_GP),
                     new Item(T("Wi-Fi 扫描"), T("只对本应用：扫描列表置空，SSID / BSSID 清空"), Config.K_WIFI_GP),
