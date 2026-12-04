@@ -136,6 +136,16 @@ KSPASS=${KS_PASS:-${STORE_PASS:-}}
 [ -n "$KSPASS" ] || die "签名配置缺 STORE_PASS"
 
 say "开始构建 ..."
+# 与 CI 一致：结构自查（--strict）、隐私扫描、纯函数断言都跑一遍；
+# 着急出包可 SKIP_CHECKS=1 跳过。
+if [ "${SKIP_CHECKS:-0}" != "1" ]; then
+    say "自查：check_structure --strict"
+    sh scripts/check_structure.sh --strict
+    say "自查：check_no_private"
+    sh scripts/check_no_private.sh
+    say "自查：run-pure-tests"
+    sh scripts/run-pure-tests.sh | tail -3
+fi
 ANDROID_JAR=$AJ \
 D8=$BT/d8 AAPT2=$AAPT2 ZIPALIGN=$ZIPALIGN APKSIGNER=$BT/apksigner \
 KEYSTORE="$KEYSTORE" KS_PASS="$KSPASS" KEY_PASS="${KEY_PASS:-$KSPASS}" KEY_ALIAS="${KEY_ALIAS:-hyperpguard}" \
