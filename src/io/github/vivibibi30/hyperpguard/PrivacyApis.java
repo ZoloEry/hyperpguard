@@ -97,9 +97,14 @@ final class PrivacyApis {
             Hooks.ret(m, cl, "android.telephony.SmsManager", "sendMultipartTextMessage",
                     new Class<?>[]{String.class, String.class, java.util.List.class,
                             java.util.List.class, java.util.List.class}, null);
+            // 五参数与六参数两种重载都要挂：注册组件（如 com.xiaomi.registration 16.0.5）
+            // 用的是带 deliveryIntent 的六参数版本，只挂五参数会漏（issue #32）
             Hooks.ret(m, cl, "android.telephony.SmsManager", "sendDataMessage",
                     new Class<?>[]{String.class, String.class, short.class, byte[].class,
                             android.app.PendingIntent.class}, null);
+            Hooks.ret(m, cl, "android.telephony.SmsManager", "sendDataMessage",
+                    new Class<?>[]{String.class, String.class, short.class, byte[].class,
+                            android.app.PendingIntent.class, android.app.PendingIntent.class}, null);
         }
         if (xmsf) {
             hookXmsfBroadcast(cl, "android.content.ContextWrapper");

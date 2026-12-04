@@ -486,13 +486,21 @@ public class MainActivity extends Activity {
 
     /** 只更新选中态与胶囊目标；由点击、拖动吸附、页面吸附三处共用 */
 
+    /** 主页/设置页在标题下留出与组件拦截页 tip 等高的空白，三页第一块内容落在同一条线上 */
+    private void addTitleGap(LinearLayout root) {
+        android.view.View gap = new android.view.View(this);
+        gap.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(22)));
+        root.addView(gap);
+    }
+
     private TextView pageTitle(String text) {
         TextView title = new TextView(this);
         title.setText(text);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34);
         title.setTypeface(null, Typeface.BOLD);
         title.setTextColor(TEXT);
-        title.setPadding(dp(12), dp(8), 0, dp(18));
+        title.setPadding(dp(12), dp(8), 0, dp(4));
         return title;
     }
 
@@ -501,7 +509,7 @@ public class MainActivity extends Activity {
     private LinearLayout buildGeneralPage() {
         LinearLayout root = pageRoot();
         root.addView(pageTitle("HyperPGuard"));
-        root.addView(kit.sectionRow("通用", "tip：开关打开 = 拦截该行为，关闭 = 放行"));
+        addTitleGap(root);
         LinearLayout global = kit.card();
         makeSwitchRow(global, "总开关", "关闭后本模块在所有进程不生效",
                 Config.K_MASTER, true);
@@ -531,7 +539,14 @@ public class MainActivity extends Activity {
     // ===== 页面：组件拦截 =====
     private LinearLayout buildComponentsPage() {
         LinearLayout root = pageRoot();
+        // 标题与 tip 贴在一起：标题下边距收紧到 4dp，tip 左对齐到标题文字（12dp），不再用「通用」这一段标签
         root.addView(pageTitle("组件拦截"));
+        TextView compTip = new TextView(this);
+        compTip.setText("tip：开关打开 = 拦截该行为，关闭 = 放行");
+        compTip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        compTip.setTextColor(SUB);
+        compTip.setPadding(dp(12), 0, dp(12), dp(10));
+        root.addView(compTip);
         searchHits.clear();
         root.addView(buildSearchBox());
         LinearLayout bulk = new LinearLayout(this);
@@ -715,13 +730,12 @@ public class MainActivity extends Activity {
     private LinearLayout buildSettingsPage() {
         LinearLayout root = pageRoot();
         root.addView(pageTitle("设置"));
+        addTitleGap(root);
 
         LinearLayout actions = kit.card();
         kit.addListRow(actions, "查看日志", "读取本模块在 logcat 里的输出", () -> loadLog(false));
         actions.addView(kit.divider());
         kit.addListRow(actions, "分享日志", "把日志文本导出分享", () -> loadLog(true));
-        actions.addView(kit.divider());
-        addCleanLogRow(actions);
         actions.addView(kit.divider());
         addHideIconRow(actions);
         actions.addView(kit.divider());
@@ -1326,41 +1340,6 @@ public class MainActivity extends Activity {
         return sw;
     }
 
-    /* ---------------- 清理日志缓冲 ---------------- */
-
-    private void addCleanLogRow(LinearLayout parent) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setMinimumHeight(dp(56));
-        row.setPadding(dp(4), dp(9), dp(4), dp(9));
-        row.setBackground(kit.pressBackground());
-        row.setClickable(true);
-
-        TextView t1 = new TextView(this);
-        t1.setText("清理日志缓冲");
-        t1.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        t1.setTextColor(TEXT);
-
-        TextView t2 = new TextView(this);
-        t2.setText("清空系统 logcat 环形缓冲；只删日志文本，其他应用的日志也会一起清掉。模块配置与行为库不受影响");
-        t2.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        t2.setTextColor(SUB);
-        t2.setPadding(0, dp(2), 0, 0);
-
-        row.addView(t1);
-        row.addView(t2);
-        row.setOnClickListener(v -> showStyled(new AlertDialog.Builder(this)
-                .setTitle(T("清空日志缓冲？"))
-                .setMessage("会清空系统 logcat 的全部缓冲，包括其他应用的日志。"
-                        + "模块配置、行为库和已保存的文件都不受影响。")
-                .setPositiveButton(T("清空"), (d, w) -> new Thread(() -> {
-                    Shell.out("logcat -b all -c");
-                    ui.post(() -> Toast.makeText(this, "已清空", Toast.LENGTH_SHORT).show());
-                }, "hyperpguard-clean-log").start())
-                .setNegativeButton(T("取消"), null)));
-        parent.addView(row);
-    }
-
     /* ---------------- 自定义规则 ---------------- */
 
     /** 主页的「自检」：蓝色文字、居中的整行按钮 */
@@ -1922,6 +1901,14 @@ public class MainActivity extends Activity {
                 sb.append("\n总开关：").append(master ? "已开启" : "已关闭（所有进程都会跳过安装）");
                 sb.append("\n本地开关 ").append(local).append(" 项，系统设置 ").append(remote).append(" 项\n");
 
+                // 先探一次 root：没授权时只提示一句，别把三处 su 的原始异常都铺出来
+                Shell.Result probe = Shell.exec("id -u");
+                boolean hasRoot = probe.code == 0 && "0".equals(probe.out.trim());
+                if (!hasRoot) {
+                    sb.append('\n').append(probe.out.trim().isEmpty()
+                            ? Shell.NO_ROOT_MSG : probe.out.trim()).append('\n');
+                    sb.append("下列需要 root 的记录已跳过：LSPosed 加载记录 / 安装失败记录 / 最近 attach 日志\n");
+                } else {
                 sb.append("\nLSPosed 加载记录：\n");
                 String lsp = Shell.out(
                         "f=$(ls -t /data/adb/lspd/log/modules_*.log 2>/dev/null | head -1); "
@@ -1941,6 +1928,7 @@ public class MainActivity extends Activity {
                 sb.append(attach.trim().isEmpty()
                         ? "（logcat 缓冲里没有，长时间运行后会被冲掉）"
                         : attach.trim());
+                }
 
                 final String body = sb.toString();
                 ui.post(new Runnable() {
@@ -2163,8 +2151,17 @@ public class MainActivity extends Activity {
     }
 
     private String execLogcat() {
+        // 只取本模块 tag：grep 全缓冲会把目标应用自己打印的 blocked by HyperPGuard 行
+        // （tag 是对方的）一起收进来，-s 是 tag 精确匹配，不会串味
         String out = Shell.out(
-                "logcat -d -b all -v time | grep -E 'HyperPGuard(\\( *[0-9]+\\))?: |blocked by HyperPGuard' | tail -n 600");
+                "logcat -d -b all -v time -s HyperPGuard | tail -n 600");
+        // -s 会把 logcat 自己的 `--------- beginning of main` 一起带出来，去掉
+        StringBuilder clean = new StringBuilder();
+        for (String line : out.split("\n")) {
+            if (line.startsWith("--------- ")) continue;
+            clean.append(line).append('\n');
+        }
+        out = clean.toString();
         if (out.trim().isEmpty()) {
             return "没有记录。\n\n"
                     + "这里只列模块自身的运行日志（attach、hook 结果）和被拦截的域名访问；"
@@ -2183,10 +2180,18 @@ public class MainActivity extends Activity {
 
 
     private void showLog(final String log) {
-        String body = "改动开关后会自动热重载已注入的进程；提示热重载失败时，"
-                + "再点该组右上角「重启」或批量行的「全部重启」。\n\n"
-                + LogTools.blockStats(log) + LogTools.classify(log);
-        showText("模块日志（" + log.split("\n").length + " 行）", body);
+        String head = "改动开关后会自动热重载已注入的进程；提示热重载失败时，"
+                + "再点该组右上角「重启」或批量行的「全部重启」。\n\n";
+        String raw = log == null ? "" : log;
+        if (raw.startsWith(Shell.NO_ROOT_MSG)) {
+            // 读日志本身就要 su；没授权时只说明原因，不显示「N 行」
+            showText("模块日志", head + raw + "\n\n授权后重新打开本页即可读到 logcat。");
+            return;
+        }
+        int lines = 0;
+        for (String l : raw.split("\n")) if (!l.trim().isEmpty()) lines++;
+        String title = lines == 0 ? "模块日志" : "模块日志（" + lines + " 行）";
+        showText(title, head + LogTools.blockStats(raw) + LogTools.classify(raw));
     }
 
     /** 按未拦截 / 已拦截 / 其他分段，避免混在一起看不出结果 */

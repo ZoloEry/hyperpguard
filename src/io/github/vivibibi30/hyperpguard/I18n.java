@@ -266,7 +266,6 @@ final class I18n {
         EN.put("免责声明", "Disclaimer");
         EN.put("我已阅读", "I have read it");
         EN.put("查看完整条款", "View full terms");
-        EN.put("清空日志缓冲？", "Clear the log buffer?");
         EN.put("我知道了", "Got it");
         EN.put("复制", "Copy");
         EN.put("分享", "Share");
@@ -340,12 +339,6 @@ final class I18n {
         EN.put("com.baidu.stats 记录与上传入口；只影响统计",
                 "com.baidu.stats record and upload entries; statistics only");
         EN.put("语音采集上传", "Voice data upload");
-        EN.put("清理日志缓冲", "Clear log buffers");
-        EN.put("清空系统 logcat 环形缓冲；只删日志文本，其他应用的日志也会一起清掉。模块配置与行为库不受影响",
-                "Clears the system logcat ring buffers. Only log text is removed; other apps' logs go too. Module config and the behavior database are untouched");
-        EN.put("会清空系统 logcat 的全部缓冲，包括其他应用的日志。模块配置、行为库和已保存的文件都不受影响。",
-                "This clears every system logcat buffer, including other apps' logs. Module config, the behavior database and saved files are untouched.");
-        EN.put("已清空", "Cleared");
         EN.put("搜索", "Search");
         EN.put("没有匹配的开关", "No matching switches");
         EN.put("本机未安装该组件", "Not installed on this device");

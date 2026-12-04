@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Structure check
         run: sh scripts/check_structure.sh --strict
@@ -84,15 +84,32 @@ jobs:
         env:
           KS_B64: ${{ secrets.HYPERPGUARD_KS_B64 }}
           KS_PASS: ${{ secrets.HYPERPGUARD_KS_PASS }}
+          EVENT: ${{ github.event_name }}
         run: |
-          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
-            echo "缺少 HYPERPGUARD_KS_B64 / HYPERPGUARD_KS_PASS，无法签名发布包" >&2
-            exit 1
-          fi
           mkdir -p "$RUNNER_TEMP/ks"
-          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/ks/hyperpguard-release.keystore"
-          echo "KEYSTORE=$RUNNER_TEMP/ks/hyperpguard-release.keystore" >> "$GITHUB_ENV"
-          echo "KS_PASS=$KS_PASS" >> "$GITHUB_ENV"
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
+            printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/ks/hyperpguard-release.keystore"
+            echo "KEYSTORE=$RUNNER_TEMP/ks/hyperpguard-release.keystore" >> "$GITHUB_ENV"
+            echo "KS_PASS=$KS_PASS" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          # PR / fork 拿不到仓库 Secret（GitHub 不给）：生成一次性密钥只为验证能编出来。
+          # 这类构建不发布附件，tag 流水线仍强制要求真密钥。
+          if [ "$EVENT" = "pull_request" ] || [ "$EVENT" = "pull_request_target" ]; then
+            TMPKS="$RUNNER_TEMP/ks/pr-ephemeral.keystore"
+            keytool -genkeypair -keystore "$TMPKS" -alias hyperpguard -keyalg RSA -keysize 2048 \
+              -validity 2 -storepass ephemeral -keypass ephemeral \
+              -dname "CN=PR Ephemeral, O=ci, C=CN" >/dev/null 2>&1
+            FP=$(keytool -list -v -keystore "$TMPKS" -storepass ephemeral 2>/dev/null \
+                 | sed -n 's/.*SHA256: //p' | head -1 | tr -d '\r' | tr 'A-F' 'a-f' | tr -d ':')
+            echo "KEYSTORE=$TMPKS" >> "$GITHUB_ENV"
+            echo "KS_PASS=ephemeral" >> "$GITHUB_ENV"
+            echo "EXPECT_SHA256=$FP" >> "$GITHUB_ENV"
+            echo "PR 构建：用一次性密钥（$FP），仅验证可编译，不产出可发布包"
+            exit 0
+          fi
+          echo "缺少 HYPERPGUARD_KS_B64 / HYPERPGUARD_KS_PASS，无法签名发布包" >&2
+          exit 1
 
       - name: Build
         run: sh build.sh
