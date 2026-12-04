@@ -40,3 +40,7 @@ README-TMP.txt
 /*.pcap
 /state*.json
 /screencap*
+
+# 本地签名配置（不放仓库）
+/signing.env
+/local-signing.env

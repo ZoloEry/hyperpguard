@@ -10,6 +10,7 @@
 
 ```sh
 sh build.sh                 # 完整构建，产物 HyperPGuard.apk
+sh scripts/build-local.sh   # 一键构建：自动准备 android.jar / build-tools / qemu / 签名
 sh scripts/check_structure.sh   # 静态一致性自查，几秒钟
 ```
 
