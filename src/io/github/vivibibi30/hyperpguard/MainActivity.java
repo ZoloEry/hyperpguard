@@ -499,7 +499,6 @@ public class MainActivity extends Activity {
     private LinearLayout buildGeneralPage() {
         LinearLayout root = pageRoot();
         root.addView(pageTitle("HyperPGuard"));
-        root.addView(kit.sectionRow("通用", "tip：开关打开 = 拦截该行为，关闭 = 放行"));
         LinearLayout global = kit.card();
         makeSwitchRow(global, "总开关", "关闭后本模块在所有进程不生效",
                 Config.K_MASTER, true);
@@ -530,6 +529,7 @@ public class MainActivity extends Activity {
     private LinearLayout buildComponentsPage() {
         LinearLayout root = pageRoot();
         root.addView(pageTitle("组件拦截"));
+        root.addView(kit.sectionRow("通用", "tip：开关打开 = 拦截该行为，关闭 = 放行"));
         searchHits.clear();
         root.addView(buildSearchBox());
         LinearLayout bulk = new LinearLayout(this);
