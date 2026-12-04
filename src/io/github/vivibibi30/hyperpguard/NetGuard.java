@@ -1,5 +1,7 @@
 package io.github.vivibibi30.hyperpguard;
 
+import android.net.InetAddresses;
+
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.net.InetAddress;
@@ -9,6 +11,7 @@ import java.net.URL;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
+import io.github.libxposed.api.XposedInterface.ExceptionMode;
 import io.github.libxposed.api.XposedModule;
 
 /** 网络出口拦截：URL / InetAddress / Socket 三处。 */
@@ -41,9 +44,10 @@ final class NetGuard {
         final boolean pathOn = Config.on(Config.K_PATH);
         final boolean sniffOn = Config.on(Config.K_SNIFF);
 
+        // 拦截靠抛出 I/O 异常，必须透传；默认 PROTECTIVE 会吞掉异常并继续原调用。
         try {
             Method open = URL.class.getDeclaredMethod("openConnection");
-            m.hook(open).intercept(chain -> {
+            m.hook(open).setExceptionMode(ExceptionMode.PASSTHROUGH).intercept(chain -> {
                 URL u = (URL) chain.getThisObject();
                 String host = u.getHost();
                 if (host != null && check(tag, host, u.getPath(), rules, strictAll, pathOn, sniffOn)) {
@@ -58,7 +62,7 @@ final class NetGuard {
         for (final String n : new String[]{"getByName", "getAllByName"}) {
             try {
                 Method method = InetAddress.class.getDeclaredMethod(n, String.class);
-                m.hook(method).intercept(chain -> {
+                m.hook(method).setExceptionMode(ExceptionMode.PASSTHROUGH).intercept(chain -> {
                     String host = (String) chain.getArg(0);
                     if (host != null && check(tag, host, null, rules, strictAll, pathOn, false)) {
                         throw new java.net.UnknownHostException("blocked by HyperPGuard: " + host);
@@ -87,7 +91,7 @@ final class NetGuard {
                     if (!md.getName().equals("lookup")) continue;
                     if (md.getParameterCount() != 1 || md.getParameterTypes()[0] != String.class) continue;
                     try {
-                        NetGuard.this.m.hook(md).intercept(chain -> {
+                        NetGuard.this.m.hook(md).setExceptionMode(ExceptionMode.PASSTHROUGH).intercept(chain -> {
                             String host = (String) chain.getArg(0);
                             if (host != null
                                     && check(tag, host, null, rules, strictAll, pathOn, false)) {
@@ -107,7 +111,7 @@ final class NetGuard {
 
         try {
             for (Constructor<?> ctor : java.net.Socket.class.getDeclaredConstructors()) {
-                m.hook(ctor).intercept(chain -> {
+                m.hook(ctor).setExceptionMode(ExceptionMode.PASSTHROUGH).intercept(chain -> {
                     String host = pickHost(chain.getArgs());
                     if (host != null && check(tag, host, null, rules, strictAll, false, false)) {
                         throw new java.io.IOException("blocked by HyperPGuard: " + host);
@@ -119,7 +123,7 @@ final class NetGuard {
                 if (!method.getName().equals("connect")) continue;
                 if (method.getParameterCount() < 1) continue;
                 if (!SocketAddress.class.isAssignableFrom(method.getParameterTypes()[0])) continue;
-                m.hook(method).intercept(chain -> {
+                m.hook(method).setExceptionMode(ExceptionMode.PASSTHROUGH).intercept(chain -> {
                     String host = null;
                     Object a0 = chain.getArg(0);
                     if (a0 instanceof InetSocketAddress) {
@@ -225,7 +229,9 @@ final class NetGuard {
     private static byte[] parseIpLiteral(String s) {
         try {
             if (s.indexOf(':') >= 0) {
-                java.net.InetAddress ia = java.net.InetAddress.getByName(s);
+                // URL 的 IPv6 host 带方括号；数值解析不走已 hook 的 getByName，避免递归。
+                if (s.startsWith("[") && s.endsWith("]")) s = s.substring(1, s.length() - 1);
+                InetAddress ia = InetAddresses.parseNumericAddress(s);
                 return ia instanceof java.net.Inet6Address ? ia.getAddress() : null;
             }
             String[] p = s.split("\\.");
