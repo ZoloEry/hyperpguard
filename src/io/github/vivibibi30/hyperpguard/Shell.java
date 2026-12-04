@@ -26,6 +26,10 @@ final class Shell {
     /** 单次输出上限，防止 cat 大文件把内存吃满 */
     static final int MAX_OUT = 256 * 1024;
 
+    /** 起不来/无权限时统一给这句话，调用方直接展示，不要把原始异常抛给用户 */
+    static final String NO_ROOT_MSG =
+            "没有 root 授权：请在 KernelSU / Magisk 里允许 HyperPGuard 后重试";
+
     /** 超时：进程被销毁 */
     static final int TIMEOUT = -1;
     /** 起不来：没有 su 或没有授权 */
@@ -99,6 +103,13 @@ final class Shell {
             return new Result(p.exitValue(), sb.toString());
         } catch (Throwable t) {
             Logs.i("su failed: " + cmd + " -> " + t);
+            // 没有 root（KernelSU 未授权、换签名重装后 uid 变了）会表现为
+            // IOException: Cannot run program "su": error=13, Permission denied 或 ENOENT
+            String m = String.valueOf(t);
+            if (m.contains("error=13") || m.contains("Permission denied")
+                    || m.contains("No such file") || m.contains("ENOENT")) {
+                return new Result(NO_SU, NO_ROOT_MSG);
+            }
             return new Result(NO_SU, "执行失败：" + t);
         } finally {
             if (p != null) {

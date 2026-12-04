@@ -1936,6 +1936,14 @@ public class MainActivity extends Activity {
                 sb.append("\n总开关：").append(master ? "已开启" : "已关闭（所有进程都会跳过安装）");
                 sb.append("\n本地开关 ").append(local).append(" 项，系统设置 ").append(remote).append(" 项\n");
 
+                // 先探一次 root：没授权时只提示一句，别把三处 su 的原始异常都铺出来
+                Shell.Result probe = Shell.exec("id -u");
+                boolean hasRoot = probe.code == 0 && "0".equals(probe.out.trim());
+                if (!hasRoot) {
+                    sb.append('\n').append(probe.out.trim().isEmpty()
+                            ? Shell.NO_ROOT_MSG : probe.out.trim()).append('\n');
+                    sb.append("下列需要 root 的记录已跳过：LSPosed 加载记录 / 安装失败记录 / 最近 attach 日志\n");
+                } else {
                 sb.append("\nLSPosed 加载记录：\n");
                 String lsp = Shell.out(
                         "f=$(ls -t /data/adb/lspd/log/modules_*.log 2>/dev/null | head -1); "
@@ -1955,6 +1963,7 @@ public class MainActivity extends Activity {
                 sb.append(attach.trim().isEmpty()
                         ? "（logcat 缓冲里没有，长时间运行后会被冲掉）"
                         : attach.trim());
+                }
 
                 final String body = sb.toString();
                 ui.post(new Runnable() {
@@ -2197,10 +2206,18 @@ public class MainActivity extends Activity {
 
 
     private void showLog(final String log) {
-        String body = "改动开关后会自动热重载已注入的进程；提示热重载失败时，"
-                + "再点该组右上角「重启」或批量行的「全部重启」。\n\n"
-                + LogTools.blockStats(log) + LogTools.classify(log);
-        showText("模块日志（" + log.split("\n").length + " 行）", body);
+        String head = "改动开关后会自动热重载已注入的进程；提示热重载失败时，"
+                + "再点该组右上角「重启」或批量行的「全部重启」。\n\n";
+        String raw = log == null ? "" : log;
+        if (raw.startsWith(Shell.NO_ROOT_MSG)) {
+            // 读日志本身就要 su；没授权时只说明原因，不显示「N 行」
+            showText("模块日志", head + raw + "\n\n授权后重新打开本页即可读到 logcat。");
+            return;
+        }
+        int lines = 0;
+        for (String l : raw.split("\n")) if (!l.trim().isEmpty()) lines++;
+        String title = lines == 0 ? "模块日志" : "模块日志（" + lines + " 行）";
+        showText(title, head + LogTools.blockStats(raw) + LogTools.classify(raw));
     }
 
     /** 按未拦截 / 已拦截 / 其他分段，避免混在一起看不出结果 */
