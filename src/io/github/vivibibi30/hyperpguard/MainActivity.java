@@ -735,8 +735,6 @@ public class MainActivity extends Activity {
         actions.addView(kit.divider());
         kit.addListRow(actions, "分享日志", "把日志文本导出分享", () -> loadLog(true));
         actions.addView(kit.divider());
-        addCleanLogRow(actions);
-        actions.addView(kit.divider());
         addHideIconRow(actions);
         actions.addView(kit.divider());
         kit.addListRow(actions, "配置导入导出", "导出到 Download / 从剪贴板导入",
@@ -1338,41 +1336,6 @@ public class MainActivity extends Activity {
         });
         row.addView(sw);
         return sw;
-    }
-
-    /* ---------------- 清理日志缓冲 ---------------- */
-
-    private void addCleanLogRow(LinearLayout parent) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setMinimumHeight(dp(56));
-        row.setPadding(dp(4), dp(9), dp(4), dp(9));
-        row.setBackground(kit.pressBackground());
-        row.setClickable(true);
-
-        TextView t1 = new TextView(this);
-        t1.setText("清理日志缓冲");
-        t1.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        t1.setTextColor(TEXT);
-
-        TextView t2 = new TextView(this);
-        t2.setText("清空系统 logcat 环形缓冲；只删日志文本，其他应用的日志也会一起清掉。模块配置与行为库不受影响");
-        t2.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        t2.setTextColor(SUB);
-        t2.setPadding(0, dp(2), 0, 0);
-
-        row.addView(t1);
-        row.addView(t2);
-        row.setOnClickListener(v -> showStyled(new AlertDialog.Builder(this)
-                .setTitle(T("清空日志缓冲？"))
-                .setMessage("会清空系统 logcat 的全部缓冲，包括其他应用的日志。"
-                        + "模块配置、行为库和已保存的文件都不受影响。")
-                .setPositiveButton(T("清空"), (d, w) -> new Thread(() -> {
-                    Shell.out("logcat -b all -c");
-                    ui.post(() -> Toast.makeText(this, "已清空", Toast.LENGTH_SHORT).show());
-                }, "hyperpguard-clean-log").start())
-                .setNegativeButton(T("取消"), null)));
-        parent.addView(row);
     }
 
     /* ---------------- 自定义规则 ---------------- */
@@ -2186,8 +2149,17 @@ public class MainActivity extends Activity {
     }
 
     private String execLogcat() {
+        // 只取本模块 tag：grep 全缓冲会把目标应用自己打印的 blocked by HyperPGuard 行
+        // （tag 是对方的）一起收进来，-s 是 tag 精确匹配，不会串味
         String out = Shell.out(
-                "logcat -d -b all -v time | grep -E 'HyperPGuard(\\( *[0-9]+\\))?: |blocked by HyperPGuard' | tail -n 600");
+                "logcat -d -b all -v time -s HyperPGuard | tail -n 600");
+        // -s 会把 logcat 自己的 `--------- beginning of main` 一起带出来，去掉
+        StringBuilder clean = new StringBuilder();
+        for (String line : out.split("\n")) {
+            if (line.startsWith("--------- ")) continue;
+            clean.append(line).append('\n');
+        }
+        out = clean.toString();
         if (out.trim().isEmpty()) {
             return "没有记录。\n\n"
                     + "这里只列模块自身的运行日志（attach、hook 结果）和被拦截的域名访问；"
