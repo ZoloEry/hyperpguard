@@ -276,6 +276,15 @@ build.sh              一键构建
 - PR #29：开关热重载（改开关后不必重启，只重载受影响的组件；含批量触发与无目标时的提示）
 - Issue #22：定位到小米输入法击键统计经 OneTrack#track 发出，据此更正了文档里「未覆盖」的说法
 - Issue #28：给出 MiSight 触发场景与数据流向、拦截计数、导入导出、自检用 `getRunningTargets` 的完整清单
+- PR #31：网络层拒绝不再被 libxposed 的默认异常处理吞掉（五处 hook 注册改 `PASSTHROUGH`）；IPv6 判定改用只认数字的解析器，避免递归查询自己被拦截，并补了整套 NetGuard 断言
+
+@MX703DR
+
+- Issue #32：指出 `sendDataMessage` 只挂了五参数重载、注册组件用的是带 `deliveryIntent` 的六参数版本，据此补上该重载
+
+@wmingvip-hub
+
+- Issue #34：指出主页「开关打开 = 拦截」的提示与「记录未命中」「热重载」这类功能开关语义冲突，据此把提示移到组件拦截页
 
 ## 免责声明
 
