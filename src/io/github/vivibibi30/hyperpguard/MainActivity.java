@@ -484,13 +484,21 @@ public class MainActivity extends Activity {
 
     /** 只更新选中态与胶囊目标；由点击、拖动吸附、页面吸附三处共用 */
 
+    /** 主页/设置页在标题下留出与组件拦截页 tip 等高的空白，三页第一块内容落在同一条线上 */
+    private void addTitleGap(LinearLayout root) {
+        android.view.View gap = new android.view.View(this);
+        gap.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(22)));
+        root.addView(gap);
+    }
+
     private TextView pageTitle(String text) {
         TextView title = new TextView(this);
         title.setText(text);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34);
         title.setTypeface(null, Typeface.BOLD);
         title.setTextColor(TEXT);
-        title.setPadding(dp(12), dp(8), 0, dp(18));
+        title.setPadding(dp(12), dp(8), 0, dp(4));
         return title;
     }
 
@@ -499,6 +507,7 @@ public class MainActivity extends Activity {
     private LinearLayout buildGeneralPage() {
         LinearLayout root = pageRoot();
         root.addView(pageTitle("HyperPGuard"));
+        addTitleGap(root);
         LinearLayout global = kit.card();
         makeSwitchRow(global, "总开关", "关闭后本模块在所有进程不生效",
                 Config.K_MASTER, true);
@@ -529,9 +538,7 @@ public class MainActivity extends Activity {
     private LinearLayout buildComponentsPage() {
         LinearLayout root = pageRoot();
         // 标题与 tip 贴在一起：标题下边距收紧到 4dp，tip 左对齐到标题文字（12dp），不再用「通用」这一段标签
-        TextView compTitle = pageTitle("组件拦截");
-        compTitle.setPadding(dp(12), dp(8), 0, dp(4));
-        root.addView(compTitle);
+        root.addView(pageTitle("组件拦截"));
         TextView compTip = new TextView(this);
         compTip.setText("tip：开关打开 = 拦截该行为，关闭 = 放行");
         compTip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
@@ -721,6 +728,7 @@ public class MainActivity extends Activity {
     private LinearLayout buildSettingsPage() {
         LinearLayout root = pageRoot();
         root.addView(pageTitle("设置"));
+        addTitleGap(root);
 
         LinearLayout actions = kit.card();
         kit.addListRow(actions, "查看日志", "读取本模块在 logcat 里的输出", () -> loadLog(false));
