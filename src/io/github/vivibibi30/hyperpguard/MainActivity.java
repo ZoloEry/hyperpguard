@@ -528,8 +528,16 @@ public class MainActivity extends Activity {
     // ===== 页面：组件拦截 =====
     private LinearLayout buildComponentsPage() {
         LinearLayout root = pageRoot();
-        root.addView(pageTitle("组件拦截"));
-        root.addView(kit.sectionRow("通用", "tip：开关打开 = 拦截该行为，关闭 = 放行"));
+        // 标题与 tip 贴在一起：标题下边距收紧到 4dp，tip 左对齐到标题文字（12dp），不再用「通用」这一段标签
+        TextView compTitle = pageTitle("组件拦截");
+        compTitle.setPadding(dp(12), dp(8), 0, dp(4));
+        root.addView(compTitle);
+        TextView compTip = new TextView(this);
+        compTip.setText("tip：开关打开 = 拦截该行为，关闭 = 放行");
+        compTip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        compTip.setTextColor(SUB);
+        compTip.setPadding(dp(12), 0, dp(12), dp(10));
+        root.addView(compTip);
         searchHits.clear();
         root.addView(buildSearchBox());
         LinearLayout bulk = new LinearLayout(this);
