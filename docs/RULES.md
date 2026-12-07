@@ -27,6 +27,7 @@
 | analytics | `dns.google` `8.8.8.8` `8.8.4.4` | 6.33.0 国际版 DoH + IP 缓存重试通道 |
 | securitycenter | `virus-engine.sec.miui.com` | 默认关闭：风险应用云查 |
 | securitycenter | `framework.sec.miui.com` | 默认关闭：XSOF 合作方鉴权 |
+| securitycenter | XSOF 行为库写入 | 结构判据：`SQLiteOpenHelper` 子类 + 实现的同包接口，再取「void、参数 1~2 个、首参落在混淆后单段短包（jo \/ ko \/ io \/ Qa）」的方法，**不限定 public**，命中 ≥4 个才 hook。类名与 bean 包每版都换（12.8.6 `Ra.k`+`Qa.*`、13.6.6-261013 `jo.k`+`io.*`、13.6.6-261028 `ko.k`+`jo.*`），所以不写死包名；261028 上真实写方法 `ko.k#A1(Ljo\/g;)V` 是 private final，把 Runnable post 到 Handler 异步落库，旧判据只认同包 bean 会全漏 |
 | securitycenter | `data.sec.miui.com` | 默认关闭：月报、防窥/广告等配置接口 |
 | securitycenter | `flash.sec.miui.com/user/cat` | 默认关闭：上传非系统应用包名数组（防窥分类） |
 | securitycenter | `api.sec.miui.com/earthquake/volunteer/sensor/upload` | 默认开启：志愿者传感器，OAID + 经纬度 |

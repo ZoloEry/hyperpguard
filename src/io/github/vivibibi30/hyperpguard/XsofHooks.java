@@ -88,9 +88,18 @@ final class XsofHooks {
 
     /**
      * 行为库 helper 的结构特征：SQLiteOpenHelper 子类、实现同包接口、
-     * 且有一组 public void 的 bean 参数写方法。
-     * 12.8.6 是 Ra.k + Qa.*，13.6.6 是 jo.k + io.*，类名和 bean 包都换过，
-     * 按签名谓词写死 Qa.* 在 13.6.6 上一个都命中不了。
+     * 且有一组 void 的 bean 参数写方法（≥4 个）。
+     *
+     * 类名与 bean 包每版都换：12.8.6 是 Ra.k + Qa.*，13.6.6-261013 是 jo.k + io.*，
+     * 13.6.6-261028 是 ko.k + jo.*。原来要求「首参 bean 包 == helper 所在包」，在
+     * 261028 上只命中 16 个 public 包装方法，真正把 Runnable post 到 Handler 的 27 个
+     * private final 方法全漏（例如 ko.k#A1(Ljo/g;)V → ko.g → 异步写库）。
+     *
+     * 现在的判据：
+     * 1) 类本身过结构门槛（SQLiteOpenHelper + 同包接口），缩小到行为库这一族；
+     * 2) 方法 void、参数 1~2 个、首参落在「混淆后的单段短包」里（jo / ko / io / Qa 这种），
+     *    不限定 public——261028 起的真实写方法就是 private final；
+     * 3) 命中数 ≥4 才 hook，避免把零散方法误当写入口。
      */
     private int hookBehaviorHelper(ClassLoader cl) {
         int n = 0;
@@ -106,14 +115,17 @@ final class XsofHooks {
             String pkg = name.lastIndexOf('.') < 0 ? "" : name.substring(0, name.lastIndexOf('.'));
             if (!isBehaviorHelper(c, pkg)) continue;
             java.util.List<Method> writes = new java.util.ArrayList<>();
+            java.util.Set<String> beanPkgs = new java.util.TreeSet<>();
             for (Method method : ms) {
-                boolean beanWrite;
+                String bp;
                 try {
-                    beanWrite = isBeanWrite(method, pkg);
+                    bp = beanPackage(method);
                 } catch (Throwable t) {
                     continue;
                 }
-                if (beanWrite) writes.add(method);
+                if (bp == null) continue;
+                writes.add(method);
+                beanPkgs.add(bp);
             }
             if (writes.size() < 4) continue;
             int ok = 0;
@@ -124,7 +136,8 @@ final class XsofHooks {
                 } catch (Throwable ignored) {
                 }
             }
-            Logs.i("xsof db helper " + name + " writes=" + writes.size() + " hooked=" + ok);
+            Logs.i("xsof db helper " + name + " beans=" + beanPkgs
+                    + " writes=" + writes.size() + " hooked=" + ok);
             n += ok;
         }
         return n;
@@ -146,15 +159,23 @@ final class XsofHooks {
         return false;
     }
 
-    /** public void，首参是本包内 bean（Qa.* \/ io.*），参数 1~2 个 */
-    private static boolean isBeanWrite(Method method, String pkg) {
-        if (method.getReturnType() != void.class) return false;
-        if (!java.lang.reflect.Modifier.isPublic(method.getModifiers())) return false;
+    /**
+     * 判定方法是不是行为库的写入口，命中时返回首参 bean 所在的包（只用于诊断日志）。
+     *
+     * 条件：返回 void、参数 1~2 个、首参类型的包是「混淆后的单段短包」（jo / ko / io / Qa）。
+     * 不限定修饰符——13.6.6-261028 的真实写方法是 private final。
+     * java.* / android.* / kotlin.* 这类正常包名带点，会被排除。
+     */
+    private static String beanPackage(Method method) {
+        if (method.getReturnType() != void.class) return null;
         int pc = method.getParameterCount();
-        if (pc < 1 || pc > 2) return false;
+        if (pc < 1 || pc > 2) return null;
         String p0 = method.getParameterTypes()[0].getName();
-        String pp = p0.lastIndexOf('.') < 0 ? "" : p0.substring(0, p0.lastIndexOf('.'));
-        return pp.equals(pkg);
+        int i = p0.lastIndexOf('.');
+        if (i <= 0) return null;
+        String pp = p0.substring(0, i);
+        if (pp.indexOf('.') >= 0 || pp.length() > 6) return null;
+        return pp;
     }
 
     private int hookDbWritesIn(ClassLoader cl, String className) {
