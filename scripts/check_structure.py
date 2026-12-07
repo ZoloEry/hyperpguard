@@ -103,6 +103,21 @@ for key, count in sorted(seen_keys.items()):
     if count > 1:
         problems.append(f'I18n 里「{key}」重复登记了 {count} 次，后者会覆盖前者')
 
+# 9) 双语配对：GROUPS 里的中文串必须在 I18n 里有英文条目
+#
+# 文案存在两处：MainActivity.GROUPS 的中文字面量、I18n 的 EN.put(中文, 英文)。
+# 只改中文 key 不同步 I18n 时不会报错，英文环境会静默回退成中文——2.1.3 前
+# 因为这一点返工过一轮，所以在构建前守住。
+start = main.index('private static final Group[] GROUPS')
+end = main.index('\n    };', start)
+group_body = main[start:end]
+lits = set(re.findall(r'T\("((?:[^"\\]|\\.)*)"\)', group_body))
+cn = sorted(x for x in lits if re.search(r'[\u4e00-\u9fff]', x))
+missing = [x for x in cn if x not in seen_keys]
+for x in missing:
+    problems.append(f'GROUPS 的「{x}」在 I18n 里没有英文条目，英文环境会回退成中文')
+notes.append(f'GROUPS 中文串 {len(cn)} 条，缺英文 {len(missing)} 条')
+
 print('结构自查：')
 for n in notes:
     print('  ·', n)

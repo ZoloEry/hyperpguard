@@ -106,123 +106,123 @@ public class MainActivity extends Activity {
     /** 组总开关默认开启：状态由 LSPosed 真实作用域回填，不看本地默认值 */
     private static final Group[] GROUPS = {
             new Group(T("SystemHelper"), "com.mobiletools.systemhelper", Config.K_G_SYSHELPER, new Item[]{
-                    new Item(T("上报"), T("dm.wo.com.cn，设备 / SIM / 基站 / 应用列表"), Config.K_SYSHELPER),
-                    new Item(T("整进程断网"), T("默认关：只拦上报域名与方法层。开启后该进程所有外网请求一并拦截，只留本机回环"), Config.K_SYSHELPER_ALLNET),
-                    new Item(T("定位（GPS）"), T("只对本应用：位置查询返回空"), Config.K_LOC_SH),
-                    new Item(T("基站信息"), T("只对本应用：基站查询返回空，不影响信号显示"), Config.K_CELL_SH),
-                    new Item(T("Wi-Fi 扫描"), T("只对本应用：扫描列表置空，SSID / BSSID 清空"), Config.K_WIFI_SH),
-            }, T("权限在开机激活时确认；本模块只拦上报，不回收已授予的权限")),
+                    new Item(T("上报"), T("拦截 dm.wo.com.cn 的设备 / SIM / 基站 / 应用列表上报"), Config.K_SYSHELPER),
+                    new Item(T("整进程断网"), T("该进程所有外网请求一并拦截，只留本机回环（默认关闭）"), Config.K_SYSHELPER_ALLNET),
+                    new Item(T("定位（GPS）"), T("位置查询返回空（只对本应用）"), Config.K_LOC_SH),
+                    new Item(T("基站信息"), T("基站查询返回空；不影响信号显示（只对本应用）"), Config.K_CELL_SH),
+                    new Item(T("Wi-Fi 扫描"), T("扫描列表置空，SSID / BSSID 清空（只对本应用）"), Config.K_WIFI_SH),
+            }, T("拦截设备 / SIM / 基站 / 应用列表上报；权限不回收。")),
             new Group(T("系统安全组件"), "com.miui.guardprovider", Config.K_G_GUARD, new Item[]{
-                    new Item(T("应用列表云查"), T("仅拦 flash.sec.miui.com，不动病毒库"), Config.K_GUARD_APPLIST),
-                    new Item(T("AI 通话预警云检测"), T("detection-aigc.engine.miui.com"), Config.K_GUARD_AIGC),
-                    new Item(T("反诈配置拉取"), T("fraud-detection.engine.miui.com"), Config.K_GUARD_FRAUD),
-                    new Item(T("云查上传（Flamingo）"), T("virus-engine.sec.miui.com；关闭后不再上传应用清单，本地病毒库照常"), Config.K_GP_CLOUDSCAN),
-                    new Item(T("静默录屏"), T("阻止 createVirtualDisplay 整屏录制，不影响正常截屏"), Config.K_GP_SCREENGUARD),
-                    new Item(T("隔离进程体检"), T("阻止绑定 ZygoteProbeService；SELinux / UID 环境体检与结果上报一并停用"), Config.K_GP_PROBE),
-                    new Item(T("KernelSU 策略探测"), T("带 ksu 目标的 SELinux 策略查询答「不允许」；其它策略查询原样放行"), Config.K_GP_SEPOLICY),
-                    new Item(T("引擎日志上传"), T("logupdate.avlyun.sec.miui.com；只影响日志回传，不影响本地查毒与病毒库更新"), Config.K_GP_ENGINELOG),
-                    new Item(T("定位（GPS）"), T("只对本应用：位置查询返回空"), Config.K_LOC_GP),
-                    new Item(T("Wi-Fi 扫描"), T("只对本应用：扫描列表置空，SSID / BSSID 清空"), Config.K_WIFI_GP),
-                    new Item(T("通讯录 / 通话读取"), T("只对本应用：查询返回空；来电识别会受影响"), Config.K_SOCIAL_GP),
-            }, T("AI 反诈逻辑在本组件的 AiGuardService 内，用于通话场景；SystemHelper 只做运营商侧上报")),
+                    new Item(T("应用列表云查"), T("拦截 flash.sec.miui.com 云查；不动病毒库"), Config.K_GUARD_APPLIST),
+                    new Item(T("AI 通话预警云检测"), T("拦截 detection-aigc.engine.miui.com"), Config.K_GUARD_AIGC),
+                    new Item(T("反诈配置拉取"), T("拦截 fraud-detection.engine.miui.com"), Config.K_GUARD_FRAUD),
+                    new Item(T("云查上传（Flamingo）"), T("拦截 virus-engine.sec.miui.com 的应用清单上传；本地病毒库照常"), Config.K_GP_CLOUDSCAN),
+                    new Item(T("静默录屏"), T("阻止 createVirtualDisplay 整屏录制；正常截屏不受影响"), Config.K_GP_SCREENGUARD),
+                    new Item(T("隔离进程体检"), T("拦截对 ZygoteProbeService 的绑定；SELinux / UID 体检及其结果上报一并停用"), Config.K_GP_PROBE),
+                    new Item(T("KernelSU 策略探测"), T("拦截带 ksu 目标的 SELinux 策略查询并答「不允许」；其它策略查询照常"), Config.K_GP_SEPOLICY),
+                    new Item(T("引擎日志上传"), T("拦截 logupdate.avlyun.sec.miui.com 日志回传；本地查毒与病毒库更新照常"), Config.K_GP_ENGINELOG),
+                    new Item(T("定位（GPS）"), T("位置查询返回空（只对本应用）"), Config.K_LOC_GP),
+                    new Item(T("Wi-Fi 扫描"), T("扫描列表置空，SSID / BSSID 清空（只对本应用）"), Config.K_WIFI_GP),
+                    new Item(T("通讯录 / 通话读取"), T("通讯录 / 通话查询返回空（只对本应用）；来电识别会受影响"), Config.K_SOCIAL_GP),
+            }, T("拦截应用列表云查、反诈配置拉取、病毒库上传，阻止静默录屏；本地查毒与截屏照常。")),
             new Group(T("安全中心"), "com.miui.securitycenter", Config.K_G_SECCENTER, new Item[]{
                     new Item(T("XSOF 行为查询"), T("第三方查不到截图 / 通话 / 屏幕共享记录"), Config.K_XSOF),
-                    new Item(T("反诈配置拉取"), T("fraud-detection.engine.miui.com"), Config.K_SECCENTER),
-                    new Item(T("病毒库云查"), T("virus-engine.sec.miui.com，关闭后不再云端查毒"), Config.K_SC_VIRUS),
-                    new Item(T("XSOF 合作方鉴权"), T("framework.sec.miui.com，可能影响第三方调用"), Config.K_SC_FRAMEWORK),
-                    new Item(T("月报与配置上报"), T("data.sec.miui.com，含防窥/广告等接口"), Config.K_SC_DATA),
-                    new Item(T("防窥分类上报"), T("上传非系统应用包名数组；关闭后防窥识别可能变差"), Config.K_SC_APPCLASS),
-                    new Item(T("志愿者传感器上报"), T("OAID + 经纬度 + 时间；非志愿者无影响"), Config.K_SC_VOLUNTEER),
-                    new Item(T("地震/报警/EPS 定位"), T("关闭后地震预警、紧急报警定位可能失效"), Config.K_SC_LOCATION),
-                    new Item(T("ADB 授权验证"), T("srv.sec.miui.com/data/adb；关闭后 ADB 安装授权可能失败"), Config.K_SC_ADB),
+                    new Item(T("反诈配置拉取"), T("拦截 fraud-detection.engine.miui.com"), Config.K_SECCENTER),
+                    new Item(T("病毒库云查"), T("拦截 virus-engine.sec.miui.com 的云端查毒"), Config.K_SC_VIRUS),
+                    new Item(T("XSOF 合作方鉴权"), T("拦截 framework.sec.miui.com；可能影响第三方调用"), Config.K_SC_FRAMEWORK),
+                    new Item(T("月报与配置上报"), T("拦截 data.sec.miui.com（含防窥 / 广告接口）"), Config.K_SC_DATA),
+                    new Item(T("防窥分类上报"), T("拦截非系统应用包名数组上传；防窥识别可能变差"), Config.K_SC_APPCLASS),
+                    new Item(T("志愿者传感器上报"), T("拦截 OAID + 经纬度 + 时间上报；非志愿者无影响"), Config.K_SC_VOLUNTEER),
+                    new Item(T("地震/报警/EPS 定位"), T("拦截定位查询；地震预警、紧急报警定位可能失效"), Config.K_SC_LOCATION),
+                    new Item(T("ADB 授权验证"), T("拦截 srv.sec.miui.com/data/adb；ADB 安装授权可能失败"), Config.K_SC_ADB),
                     new Item(T("行为库写入"), T("拦截 screenshot / screen_share / voip_record 等 8 张表的写入"), Config.K_SC_DBGUARD),
-                    new Item(T("设备标识"), T("IMSI / ICCID / 手机号 / IMEI；打开后剩余流量、套餐查询会失效"), Config.K_SC_IDS),
-                    new Item(T("广告位与推送下发"), T("adv 广告位、网络助手推送、满意度问卷；关闭后这几处不再拉取配置"), Config.K_SC_MISC),
-                    new Item(T("统计埋点上报"), T("tracking.*.miui.com / sdkconfig.*.xiaomi.com；只影响统计，不影响功能"), Config.K_SC_TRACKING),
-                    new Item(T("定位（GPS）"), T("只对本应用：位置查询返回空"), Config.K_LOC_SC),
-                    new Item(T("通讯录 / 通话 / 短信读取"), T("只对本应用：查询返回空；来电识别会受影响"), Config.K_SOCIAL_SC),
-            }),
+                    new Item(T("设备标识"), T("IMSI / ICCID / 手机号 / IMEI 返回空；剩余流量、套餐查询会失效"), Config.K_SC_IDS),
+                    new Item(T("广告位与推送下发"), T("拦截 adv 广告位、网络助手推送、满意度问卷的配置拉取"), Config.K_SC_MISC),
+                    new Item(T("统计埋点上报"), T("拦截 tracking.*.miui.com / sdkconfig.*.xiaomi.com；不影响功能"), Config.K_SC_TRACKING),
+                    new Item(T("定位（GPS）"), T("位置查询返回空（只对本应用）"), Config.K_LOC_SC),
+                    new Item(T("通讯录 / 通话 / 短信读取"), T("通讯录 / 通话查询返回空（只对本应用）；来电识别会受影响"), Config.K_SOCIAL_SC),
+            }, T("拦截行为库写入、月报、防窥分类、广告位与统计上报；定位与通讯录查询返回空。")),
             new Group(T("小米统计"), "com.miui.analytics", Config.K_G_ANALYTICS, new Item[]{
-                    new Item(T("上报"), T("tracking / om.tracking / sdkconfig"), Config.K_ANALYTICS),
-                    new Item(T("阻断 DoH 旁路"), T("dns.google 与 8.8.8.8，防解析绕过域名规则"), Config.K_ANALYTICS_DOH),
+                    new Item(T("上报"), T("拦截 tracking / om.tracking / sdkconfig 三个埋点域名"), Config.K_ANALYTICS),
+                    new Item(T("阻断 DoH 旁路"), T("拦截 dns.google 与 8.8.8.8 的 DoH 解析，防绕过域名规则"), Config.K_ANALYTICS_DOH),
                     new Item(T("全断网（推荐）"), T("该进程所有外网请求一并拦截；云端换域名也不用管"), Config.K_ANALYTICS_ALLNET),
-            }),
+            }, T("拦截 tracking / sdkconfig 埋点，可另开阻断 DoH 旁路；不影响功能。")),
             new Group(T("应用安装器"), "com.miui.packageinstaller", Config.K_G_PKG, new Item[]{
-                    new Item(T("AVL 上报"), T("网络层 + 方法层；关闭后安装信息不再上传，病毒扫描结果可能缺失"), Config.K_PKG_AVL),
-                    new Item(T("安装活跃统计"), T("网络层 + 方法层；关闭后不再上报安装活跃数据，无功能影响"), Config.K_PKG_STAT),
-                    new Item(T("安装页广告位"), T("网络层 + 方法层；关闭后安装页不再拉取推荐位配置"), Config.K_AD_PKG),
+                    new Item(T("AVL 上报"), T("网络层 + 方法层拦截安装信息上传；病毒扫描结果可能缺失"), Config.K_PKG_AVL),
+                    new Item(T("安装活跃统计"), T("网络层 + 方法层拦截安装活跃上报；无功能影响"), Config.K_PKG_STAT),
+                    new Item(T("安装页广告位"), T("网络层 + 方法层拦截安装页推荐位配置拉取"), Config.K_AD_PKG),
                     new Item(T("设备标识（OAID）"), T("MSA SDK 返回空串；只影响广告归因，不影响安装"), Config.K_PKG_OAID),
-                    new Item(T("云端配置下发"), T("阻断安装器云端参数，含「未查询到备案」提示；关闭后按内置默认值展示"), Config.K_PKG_CLOUD),
-                    new Item(T("风险校验查询"), T("verify / tz.sec.xiaomi.com；打开后安装风险检测失效，包名与哈希不再外发"), Config.K_PKG_RISK),
-                    new Item(T("游戏防篡改检查"), T("game/interceptcheck；打开后游戏安装时的完整性校验失效"), Config.K_PKG_GAME),
-            }),
+                    new Item(T("云端配置下发"), T("阻断安装器云端参数（含「未查询到备案」提示），按内置默认值展示"), Config.K_PKG_CLOUD),
+                    new Item(T("风险校验查询"), T("拦截 verify / tz.sec.xiaomi.com；安装风险检测失效，包名与哈希不外发"), Config.K_PKG_RISK),
+                    new Item(T("游戏防篡改检查"), T("拦截 game/interceptcheck；游戏安装的完整性校验失效"), Config.K_PKG_GAME),
+            }, T("拦截安装信息上报、推荐位配置与风险校验查询；安装照常。")),
             new Group(T("应用商店"), "com.xiaomi.market", Config.K_G_AD_MARKET, new Item[]{
-                    new Item(T("广告配置下发"), T("sdkconfig.ad.xiaomi.com"), Config.K_AD_MARKET),
-                    new Item(T("使用统计上报"), T("tracking.miui.com/track；只影响统计，不影响下载与安装"), Config.K_MARKET_TRACK),
-            }),
+                    new Item(T("广告配置下发"), T("拦截 sdkconfig.ad.xiaomi.com"), Config.K_AD_MARKET),
+                    new Item(T("使用统计上报"), T("拦截 tracking.miui.com/track；不影响下载与安装"), Config.K_MARKET_TRACK),
+            }, T("拦截广告配置下发与使用统计；下载安装照常。")),
             new Group(T("小米服务框架"), "com.xiaomi.xmsf", Config.K_G_AD_XMSF, new Item[]{
-                    new Item(T("广告接口"), T("adv.sec.miui.com"), Config.K_AD_XMSF),
-                    new Item(T("使用统计上报"), T("tracking.miui.com/track；只影响统计，不影响推送与登录"), Config.K_XMSF_TRACK),
-            }),
+                    new Item(T("广告接口"), T("拦截 adv.sec.miui.com"), Config.K_AD_XMSF),
+                    new Item(T("使用统计上报"), T("拦截 tracking.miui.com/track；不影响推送与登录"), Config.K_XMSF_TRACK),
+            }, T("拦截广告接口与统计上报；推送与登录照常。")),
             new Group(T("广告组件（MSA）"), "com.miui.systemAdSolution", Config.K_G_MSA, new Item[]{
-                    new Item(T("广告使用画像"), T("读取应用今日是否打开、最后使用时间；按少推广告的一侧返回"), Config.K_MSA_USAGE),
-                    new Item(T("广告埋点上报"), T("OneTrack 的 track / adTrack 方法直接返回空"), Config.K_MSA_TRACK),
-                    new Item(T("开屏广告"), T("requestSplashScreen 系列返回空 Intent；应用自己的启动页不受影响"), Config.K_MSA_SPLASH),
-            }),
+                    new Item(T("广告使用画像"), T("应用打开记录与最后使用时间按「少推广告」返回"), Config.K_MSA_USAGE),
+                    new Item(T("广告埋点上报"), T("OneTrack 的 track / adTrack 返回空"), Config.K_MSA_TRACK),
+                    new Item(T("开屏广告"), T("requestSplashScreen 返回空 Intent；应用自己的启动页不受影响"), Config.K_MSA_SPLASH),
+            }, T("拦截使用画像、埋点上报与开屏广告；应用自身启动页照常。")),
             new Group(T("网络管理服务"), "com.miui.wmsvc", Config.K_G_WM, new Item[]{
-                    new Item(T("诊断统计上报"), T("OneTrack 埋点 + tracking.miui.com；只影响统计，不影响网络设置与信号"), Config.K_WM_TRACK),
-            }),
+                    new Item(T("诊断统计上报"), T("拦截 OneTrack 埋点 + tracking.miui.com；网络设置与信号不受影响"), Config.K_WM_TRACK),
+            }, T("拦截诊断统计上报；网络设置与信号照常。")),
             new Group(T("AI 内容识别"), "com.xiaomi.aicr", Config.K_G_AICR, new Item[]{
-                    new Item(T("统计埋点"), T("OneTrack 埋点 + tracking.miui.com；不影响本地识别与模型推理"), Config.K_AICR_TRACK),
-            }),
+                    new Item(T("统计埋点"), T("拦截 OneTrack 埋点 + tracking.miui.com；本地识别与模型推理照常"), Config.K_AICR_TRACK),
+            }, T("拦截内容识别埋点；本地识别与推理照常。")),
             new Group(T("搜狗输入法"), "com.sohu.inputmethod.sogou.xiaomi", Config.K_G_IME_SOGOU, new Item[]{
-                    new Item(T("统计上报"), T("kpi2 与 instantpb 两个埋点域名；后果：只停统计，输入、候选与词库不受影响"), Config.K_SOGOU_PINGBACK),
-                    new Item(T("剪贴板采集"), T("ClipboardLogHelper 记录剪贴板内容与长度；后果：关闭后剪贴板历史可能不可用，复制粘贴本身不受影响"), Config.K_SOGOU_CLIPBOARD),
-            }),
+                    new Item(T("统计上报"), T("拦截 kpi2 与 instantpb 埋点；输入、候选与词库不受影响"), Config.K_SOGOU_PINGBACK),
+                    new Item(T("剪贴板采集"), T("阻止 ClipboardLogHelper 记录剪贴板内容与长度；剪贴板历史可能不可用，复制粘贴本身不受影响"), Config.K_SOGOU_CLIPBOARD),
+            }, T("拦截统计上报与剪贴板采集；输入、候选与词库照常。")),
             new Group(T("小米输入法"), "com.xiaomi.type", Config.K_G_IME_MITYPE, new Item[]{
-                    new Item(T("统计埋点"), T("OneTrack 方法层 + tracking/sdkconfig 域名；后果：只停埋点，输入与联想不受影响。自研击键统计无稳定域名，未覆盖"), Config.K_MITYPE_TRACK),
-            }),
+                    new Item(T("统计埋点"), T("拦截 OneTrack 埋点与 tracking / sdkconfig 域名；输入与联想不受影响；自研击键统计无稳定域名，未覆盖"), Config.K_MITYPE_TRACK),
+            }, T("拦截埋点上报；输入与联想照常。")),
             new Group(T("百度输入法"), "com.baidu.input_mi", Config.K_G_IME_BAIDU, new Item[]{
-                    new Item(T("统计上报"), T("com.baidu.stats 记录与上传入口；只影响统计"), Config.K_BAIDU_STATS),
-                    new Item(T("语音采集上传"), T("com.baidu.speech.utils.analysis；默认关：开启后不再上传 ASR 数据，语音输入仍可用"), Config.K_BAIDU_SPEECH),
-            }),
+                    new Item(T("统计上报"), T("拦截 com.baidu.stats 的记录与上传；只影响统计"), Config.K_BAIDU_STATS),
+                    new Item(T("语音采集上传"), T("拦截 com.baidu.speech.utils.analysis 的 ASR 上传；语音输入仍可用"), Config.K_BAIDU_SPEECH),
+            }, T("拦截统计上报与 ASR 语音上传；本地语音输入仍可用。")),
             new Group(T("讯飞输入法"), "com.iflytek.inputmethod.miui", Config.K_G_IME_IFLYTEK, new Item[]{
-                    new Item(T("统计上报"), T("com.iflytek.statssdk 记录与上传入口；只影响统计"), Config.K_IFLYTEK_STATS),
-            }),
+                    new Item(T("统计上报"), T("拦截 com.iflytek.statssdk 的记录与上传；只影响统计"), Config.K_IFLYTEK_STATS),
+            }, T("拦截统计记录与上传；输入照常。")),
             new Group(T("微信输入法"), "com.tencent.wetype", Config.K_G_IME_WETYPE, new Item[]{
-                    new Item(T("统计埋点"), T("灯塔 h.trace.qq.com 与配置/灰度下发；后果：只停埋点与下发，输入与候选不受影响"), Config.K_WETYPE_TRACK),
-                    new Item(T("崩溃与性能上报"), T("Bugly 崩溃上报与 rmonitor 性能监控；后果：只停这两类数据，应用照常运行"), Config.K_WETYPE_CRASH),
-                    new Item(T("云输入与词库"), T("微信云与 CDN；默认关：开启后云联想、词库同步、皮肤下载会不可用"), Config.K_WETYPE_CLOUD),
-            }),
+                    new Item(T("统计埋点"), T("拦截灯塔 h.trace.qq.com 与配置 / 灰度下发；输入与候选不受影响"), Config.K_WETYPE_TRACK),
+                    new Item(T("崩溃与性能上报"), T("拦截 Bugly 崩溃上报与 rmonitor 性能监控；应用照常运行"), Config.K_WETYPE_CRASH),
+                    new Item(T("云输入与词库"), T("拦截微信云与 CDN；云联想、词库同步、皮肤下载不可用"), Config.K_WETYPE_CLOUD),
+            }, T("拦截埋点与崩溃上报；云输入需另开对应开关。")),
             new Group(T("豆包输入法"), "com.bytedance.android.doubaoime", Config.K_G_IME_DOUBAO, new Item[]{
-                    new Item(T("统计埋点"), T("AppLog 埋点域名；后果：只停埋点，输入与候选不受影响"), Config.K_DOUBAO_TRACK),
-                    new Item(T("配置与校验"), T("配置、灰度与校验域名；默认关：开启后配置下发可能失败"), Config.K_DOUBAO_CONFIG),
-                    new Item(T("云输入服务"), T("输入法服务端；默认关：开启后云联想不可用"), Config.K_DOUBAO_CLOUD),
-            }),
+                    new Item(T("统计埋点"), T("拦截 AppLog 埋点域名；输入与候选不受影响"), Config.K_DOUBAO_TRACK),
+                    new Item(T("配置与校验"), T("拦截配置、灰度与校验域名；配置下发可能失败"), Config.K_DOUBAO_CONFIG),
+                    new Item(T("云输入服务"), T("拦截输入法服务端；云联想不可用"), Config.K_DOUBAO_CLOUD),
+            }, T("拦截埋点上报；配置与云输入各有单独开关。")),
             new Group(T("运营商服务"), "com.xiaomi.registration", Config.K_G_REGISTRATION, new Item[]{
-                    new Item(T("设备注册（zzhc）"), T("IMEI/IMSI/ICCID；关闭后 VoLTE / 运营商功能可能异常"), Config.K_REG_ZZHC),
-                    new Item(T("明文 CTEI 上报"), T("http://typdm.tydevice.com，IMEI / MAC / BSSID 明文 GET"), Config.K_REG_TYPDM),
-                    new Item(T("定位（GPS）"), T("只对本应用：位置查询返回空"), Config.K_LOC_REG),
-                    new Item(T("基站信息"), T("只对本应用：基站查询返回空，不影响信号显示"), Config.K_CELL_REG),
-            }),
+                    new Item(T("设备注册（zzhc）"), T("拦截 IMEI / IMSI / ICCID 注册上报；VoLTE / 运营商功能可能异常"), Config.K_REG_ZZHC),
+                    new Item(T("明文 CTEI 上报"), T("拦截 http://typdm.tydevice.com 的 IMEI / MAC / BSSID 明文 GET"), Config.K_REG_TYPDM),
+                    new Item(T("定位（GPS）"), T("位置查询返回空（只对本应用）"), Config.K_LOC_REG),
+                    new Item(T("基站信息"), T("基站查询返回空；不影响信号显示（只对本应用）"), Config.K_CELL_REG),
+            }, T("拦截设备注册与明文 CTEI 上报；VoLTE 等运营商功能可能异常。")),
             new Group(T("移动 DM（RegService）"), "com.miui.dmregservice", Config.K_G_DMREG, new Item[]{
-                    new Item(T("上报"), T("fxltsbl.com；App 清单 / SIM 标识"), Config.K_DMREG),
-                    new Item(T("基站信息"), T("只对本应用：基站查询返回空，不影响信号显示"), Config.K_CELL_DM),
-                    new Item(T("Wi-Fi 扫描"), T("只对本应用：扫描列表置空，SSID / BSSID 清空"), Config.K_WIFI_DM),
-            }),
+                    new Item(T("上报"), T("拦截 fxltsbl.com 的 App 清单 / SIM 标识上报"), Config.K_DMREG),
+                    new Item(T("基站信息"), T("基站查询返回空；不影响信号显示（只对本应用）"), Config.K_CELL_DM),
+                    new Item(T("Wi-Fi 扫描"), T("扫描列表置空，SSID / BSSID 清空（只对本应用）"), Config.K_WIFI_DM),
+            }, T("拦截 App 清单与 SIM 标识上报；基站与 Wi-Fi 查询返回空。")),
             new Group(T("系统诊断（MiSight）"), "com.miui.misightservice", Config.K_G_MISIGHT, new Item[]{
-                    new Item(T("日志上传"), T("feedback.miui.com/misight/upload；关闭后主动反馈传不了日志包"), Config.K_MISIGHT_UPLOAD),
-                    new Item(T("售后检测"), T("port.sec.miui.com/mqsas；关闭后售后远程检测拿不到日志"), Config.K_MISIGHT_MQSAS),
-                    new Item(T("客服诊断"), T("chat.kefu.mi.com/openapi/misight/diagnostic；关闭后在线客服远程诊断不可用"), Config.K_MISIGHT_KEFU),
-                    new Item(T("事件日志上传"), T("event-log.cnbj1.mi-fds.com；诊断事件不再回传，本地记录不受影响"), Config.K_MISIGHT_EVENTLOG),
-            }, T("触发条件是用户主动反馈或售后远程诊断；本地记录不等于已经上传")),
+                    new Item(T("日志上传"), T("拦截 feedback.miui.com/misight/upload；主动反馈传不了日志包"), Config.K_MISIGHT_UPLOAD),
+                    new Item(T("售后检测"), T("拦截 port.sec.miui.com/mqsas；售后远程检测拿不到日志"), Config.K_MISIGHT_MQSAS),
+                    new Item(T("客服诊断"), T("拦截 chat.kefu.mi.com/openapi/misight/diagnostic；在线客服远程诊断不可用"), Config.K_MISIGHT_KEFU),
+                    new Item(T("事件日志上传"), T("拦截 event-log.cnbj1.mi-fds.com；本地记录不受影响"), Config.K_MISIGHT_EVENTLOG),
+            }, T("拦截反馈、售后、客服三类日志上传；本地记录照常。")),
             new Group(T("小米可信服务"), "com.xiaomi.trustservice", Config.K_G_TRUST, new Item[]{
-                    new Item(T("屏蔽 MRM 认证链"), T("会影响设备证书 / 查找设备"), Config.K_TRUST),
-                    new Item(T("设备证书/密钥上报"), T("find.api.micloud.xiaomi.net；关闭后查找设备、设备证书可能异常"), Config.K_TRUST_FIND),
-            }),
+                    new Item(T("屏蔽 MRM 认证链"), T("断 MRM 认证链；会影响设备证书 / 查找设备"), Config.K_TRUST),
+                    new Item(T("设备证书/密钥上报"), T("拦截 find.api.micloud.xiaomi.net；查找设备、设备证书可能异常"), Config.K_TRUST_FIND),
+            }, T("拦截认证链与设备证书上报；查找设备可能异常。")),
             new Group(T("翻译组件"), "com.xiaomi.aiasst.vision", Config.K_G_AIASST, new Item[]{
-                    new Item(T("语音识别上传"), T("只断 /speech/ 路径，保留文字翻译"), Config.K_AIASST),
-            }),
+                    new Item(T("语音识别上传"), T("只断 /speech/ 路径；文字翻译照常"), Config.K_AIASST),
+            }, T("只断 /speech/ 语音上传；文字翻译照常。")),
     };
 
     /** 组 key → 该组所有子项 Switch / 行，用于刷新真实状态（不置灰） */
@@ -511,7 +511,7 @@ public class MainActivity extends Activity {
         root.addView(pageTitle("HyperPGuard"));
         addTitleGap(root);
         LinearLayout global = kit.card();
-        makeSwitchRow(global, "总开关", "关闭后本模块在所有进程不生效",
+        makeSwitchRow(global, "总开关", "开关关闭后本模块在所有进程不生效",
                 Config.K_MASTER, true);
         global.addView(kit.divider());
         makeSwitchRow(global, "路径特征", "按路径特征识别上报，是否生效",
@@ -520,7 +520,7 @@ public class MainActivity extends Activity {
         makeSwitchRow(global, "记录未命中访问", "把没命中规则的域名写进日志，排查漏拦时临时打开",
                 Config.K_SNIFF, true);
         global.addView(kit.divider());
-        makeSwitchRow(global, "开关热重载", "改开关后自动让已注入的进程换新配置；关闭则需手动重启",
+        makeSwitchRow(global, "开关热重载", "改开关后自动让已注入的进程换新配置；开关关闭则需手动重启",
                 Config.K_HOT_RELOAD, true);
         global.addView(kit.divider());
         addFraudDbRow(global);
@@ -542,7 +542,7 @@ public class MainActivity extends Activity {
         // 标题与 tip 贴在一起：标题下边距收紧到 4dp，tip 左对齐到标题文字（12dp），不再用「通用」这一段标签
         root.addView(pageTitle("组件拦截"));
         TextView compTip = new TextView(this);
-        compTip.setText("tip：开关打开 = 拦截该行为，关闭 = 放行");
+        compTip.setText("tip：开关打开 = 拦截该行为；开关关闭 = 放行");
         compTip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         compTip.setTextColor(SUB);
         compTip.setPadding(dp(12), 0, dp(12), dp(10));
@@ -1043,7 +1043,7 @@ public class MainActivity extends Activity {
                 .setMessage("包名：" + pkg
                         + "\n\nLSPosed 返回：" + (message == null || message.isEmpty() ? "（无）" : message)
                         + "\n\n可以在 LSPosed 管理器 → 模块 → HyperPGuard → 作用域 里手动勾选该应用。"
-                        + "\n手动勾选后回到本界面，开关会跟着变成开启。")
+                        + "\n手动勾选后回到本界面，开关会跟着变成打开。")
                 .setPositiveButton(T("知道了"), null));
     }
 

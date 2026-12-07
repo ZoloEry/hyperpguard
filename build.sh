@@ -102,6 +102,9 @@ rm -rf build/META-INF && cp -r META-INF build/
 echo "[6/6] sign"
 "$APKSIGNER" sign --ks "$KS" --ks-key-alias "$KSALIAS" --ks-pass "pass:$KSPASS" --key-pass "pass:$KEYPASS" \
   --out HyperPGuard.apk build/app-aligned.apk
+# apksigner 会在旁边顺手写一个 v4 签名文件（.idsig），工作区用不到，留着会触发
+# check_workspace 的「残留」检查
+rm -f HyperPGuard.apk.idsig
 
 "$APKSIGNER" verify --print-certs HyperPGuard.apk 2>/dev/null | grep "certificate SHA-256" || true
 
