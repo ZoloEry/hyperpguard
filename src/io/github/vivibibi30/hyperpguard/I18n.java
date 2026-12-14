@@ -400,5 +400,48 @@ final class I18n {
                 "blocks adv.sec.miui.com");
         EN.put("拦截 tracking / om.tracking / sdkconfig 三个埋点域名",
                 "blocks tracking / om.tracking / sdkconfig reporting");
+
+        // 联想 ZUXOS
+        EN.put("联想设备体验（TabletUE）", "Lenovo device experience (TabletUE)");
+        EN.put("联想日志（ZuiXlog）", "Lenovo logs (ZuiXlog)");
+        EN.put("联想设备标识（ZuiDeviceid）", "Lenovo device IDs (ZuiDeviceid)");
+        EN.put("拦截 Reaper 的 trackEvent 系列；事件不入队、不落盘，也不在联网后补发",
+                "blocks the Reaper trackEvent series; events never queue, persist or resend");
+        EN.put("对外接口", "Exported interface");
+        EN.put("阻止其他应用往 UxProvider 写记录；本组件自己的读取照常",
+                "blocks writes into UxProvider from other apps; its own reads still work");
+        EN.put("本地队列", "Local queue");
+        EN.put("upload_info 表不再写入；待上报的事件直接丢弃",
+                "stops writes to the upload_info table; pending events are dropped");
+        EN.put("上报出口", "Reporting endpoint");
+        EN.put("拦截 uefsr / osfsr.lenovomm.com 与 gr.lenovomm.com/reaper/；同域其他接口不受影响",
+                "blocks uefsr / osfsr.lenovomm.com and gr.lenovomm.com/reaper/; other paths on the same domains still work");
+        EN.put("设备标识与已装应用", "Device IDs and installed apps");
+        EN.put("IMEI / MAC / 序列号 / Android ID 与已装应用列表返回空或固定值（只对本应用）",
+                "IMEI / MAC / serial / Android ID and the installed-app list return empty or fixed values (this app only)");
+        EN.put("使用记录", "Usage history");
+        EN.put("本组件的应用使用统计查询返回空；系统「使用时长」显示不受影响",
+                "usage-stat queries inside this component return empty; the system usage screen is unaffected");
+        EN.put("拦截体验计划的采集与上报；系统设置里的体验计划开关照常。",
+                "Blocks experience-program collection and reporting; the system switch still works.");
+        EN.put("拦截内嵌 Reaper 的 trackEvent 系列；本地日志照常",
+                "blocks the bundled Reaper trackEvent series; local logs still work");
+        EN.put("阻止 content://my.xlog/xlog 的写入；其他组件写不进事件库",
+                "blocks writes to content://my.xlog/xlog; other components cannot enqueue events");
+        EN.put("拦截 osfsr.lenovomm.com 与 gr.lenovomm.com/reaper/",
+                "blocks osfsr.lenovomm.com and gr.lenovomm.com/reaper/");
+        EN.put("使用行为采集", "Usage collection");
+        EN.put("停用 UsageCollectorService 的采集入口；系统「使用时长」类统计会缺数据（默认关闭）",
+                "stops the UsageCollectorService entry points; system usage-time stats lose data (off by default)");
+        EN.put("拦截使用行为的采集与上报；采集入口另需单独打开。",
+                "Blocks usage collection and reporting; the collection switch is separate.");
+        EN.put("标识上报", "Identifier reporting");
+        EN.put("只拦 /zui/v1/imeimapping 这一条 IMEI / OAID 上报；同域其他接口照常",
+                "blocks only the /zui/v1/imeimapping IMEI / OAID upload; other paths on that host still work");
+        EN.put("跨应用取标识", "Cross-app ID lookup");
+        EN.put("Binder 返回的 OAID 置空；调用方可能反复请求或报错（默认关闭）",
+                "returns an empty OAID over Binder; callers may retry or fail (off by default)");
+        EN.put("拦截 IMEI / OAID 映射上报；标识查询另需单独打开。",
+                "Blocks IMEI / OAID mapping uploads; the ID lookup switch is separate.");
     }
 }

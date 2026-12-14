@@ -11,7 +11,7 @@
 | 网络出口 | `NetGuard.java` | `URL#openConnection`、`InetAddress`、`Socket` 构造/`connect`、okhttp `Dns`；规则为「域名后缀 + 可选路径前缀」 |
 | 隐私 API | `PrivacyApis.java` | 应用列表、使用记录、设备标识、短信、XMSF 代发广播 |
 | 本地存储 | `CaptureHooks.java` | 行为库八张表的 `SQLiteDatabase` 写入、静默录屏 |
-| 方法层 | `XsofHooks.java`、`MsaHooks.java`、`AnalyticsHooks.java`、`TrackHooks.java`、`ImHooks.java` | 按结构或签名定位方法后直接返回常量；`TrackHooks` 统一收口组件内嵌的 OneTrack 埋点，`ImHooks` 管四个预装输入法的统计与剪贴板记录 |
+| 方法层 | `XsofHooks.java`、`MsaHooks.java`、`AnalyticsHooks.java`、`TrackHooks.java`、`ImHooks.java`、`ReaperHooks.java`、`LenovoHooks.java` | 按结构或签名定位方法后直接返回常量；`TrackHooks` 统一收口组件内嵌的 OneTrack 埋点，`ReaperHooks` 收口联想 Reaper 埋点，`LenovoHooks` 管联想组件的对外接口与队列；`ImHooks` 管四个预装输入法的统计与剪贴板记录 |
 
 `Hooks.java` 是公共工具：`ret`、`retAllByName`、`classNames`、`hookBySignature`、`customMethods`。
 `hookBySignature` 逐类兜住 `getDeclaredMethods()` 的异常——安全中心里有类的方法签名引用 `javax.lang.model.*`，不兜会整轮中断。
@@ -30,6 +30,8 @@ MsaHooks.java      MSA 使用画像与 OneTrack
 AnalyticsHooks.java 统计方法层
 TrackHooks.java    组件内嵌 OneTrack 埋点的统一收口（track / adTrack 系列 void 方法）
 ImHooks.java       预装输入法的统计与剪贴板记录（搜狗 / 百度 / 讯飞 / 小米）
+ReaperHooks.java   联想 Reaper 统计 SDK 的收口（TabletUE 与 ZuiXlog 共用）
+LenovoHooks.java   联想 ZUXOS 的对外接口、本地队列与服务入口
 Hooks.java         公共 hook 工具
 PgSwitch.java      设置页开关（自绘，点击可由外部接管）
 Logs.java          统一日志标签 HyperPGuard

@@ -19,7 +19,7 @@
 以下内容基于对本机预装组件的静态分析与运行时观察：这些组件会采集设备标识、应用使用记录、位置、通话行为等信息，并通过网络或跨进程接口发出。本模块在这些通道上按应用分组拦截，开关与 LSPosed 作用域联动。具体行为以各自机型和系统版本上的观察为准。
 
 > [!IMPORTANT]
-> 仅供个人在自有设备上学习研究使用，使用前请阅读 [DISCLAIMER.txt](DISCLAIMER.txt)。名称中的 Hyper 指 HyperOS 平台，本项目与小米、中国联通等厂商无隶属或合作关系。
+> 仅供个人在自有设备上学习研究使用，使用前请阅读 [DISCLAIMER.txt](DISCLAIMER.txt)。名称中的 Hyper 指 HyperOS 平台，本项目与小米、中国联通等厂商无隶属或合作关系。联想 ZUXOS 的适配范围与取证依据见 [docs/LENOVO.md](docs/LENOVO.md)。
 
 <p align="center">
   <a href="README.md" title="简体中文 · 当前语言"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/language-zh-active-dark.svg"><img src="docs/images/language-zh-active.svg" width="124" height="36" alt="简体中文（当前语言）"></picture></a><a href="README.en.md" title="Switch to English"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/language-en-inactive-dark.svg"><img src="docs/images/language-en-inactive.svg" width="124" height="36" alt="English"></picture></a>
@@ -35,6 +35,7 @@
 ## 当前支持的版本
 
 - Android 10 – Android 16（对应平台）
+- 已适配组件：HyperOS（小米系统组件与四个预装输入法）、ZUXOS 2.0（联想 TabletUE / ZuiXlog / ZuiDeviceid）
 - LSPosed 2.2.x（libxposed API 100+）
 - Root：KernelSU / Magisk / APatch（「重启」「查看日志」需要）
 

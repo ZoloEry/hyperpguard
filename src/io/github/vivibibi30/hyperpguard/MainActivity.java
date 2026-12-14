@@ -199,6 +199,24 @@ public class MainActivity extends Activity {
                     new Item(T("配置与校验"), T("拦截配置、灰度与校验域名；配置下发可能失败"), Config.K_DOUBAO_CONFIG),
                     new Item(T("云输入服务"), T("拦截输入法服务端；云联想不可用"), Config.K_DOUBAO_CLOUD),
             }, T("拦截埋点上报；配置与云输入各有单独开关。")),
+            new Group(T("联想设备体验（TabletUE）"), "com.lenovo.ue.device", Config.K_G_LENOVO_UE, new Item[]{
+                    new Item(T("统计埋点"), T("拦截 Reaper 的 trackEvent 系列；事件不入队、不落盘，也不在联网后补发"), Config.K_LUE_TRACK),
+                    new Item(T("对外接口"), T("阻止其他应用往 UxProvider 写记录；本组件自己的读取照常"), Config.K_LUE_PROVIDER),
+                    new Item(T("本地队列"), T("upload_info 表不再写入；待上报的事件直接丢弃"), Config.K_LUE_DB),
+                    new Item(T("上报出口"), T("拦截 uefsr / osfsr.lenovomm.com 与 gr.lenovomm.com/reaper/；同域其他接口不受影响"), Config.K_LUE_NET),
+                    new Item(T("设备标识与已装应用"), T("IMEI / MAC / 序列号 / Android ID 与已装应用列表返回空或固定值（只对本应用）"), Config.K_LUE_IDS),
+                    new Item(T("使用记录"), T("本组件的应用使用统计查询返回空；系统「使用时长」显示不受影响"), Config.K_LUE_USAGE),
+            }, T("拦截体验计划的采集与上报；系统设置里的体验计划开关照常。")),
+            new Group(T("联想日志（ZuiXlog）"), "com.zui.xlog", Config.K_G_LENOVO_XLOG, new Item[]{
+                    new Item(T("统计埋点"), T("拦截内嵌 Reaper 的 trackEvent 系列；本地日志照常"), Config.K_LXLOG_TRACK),
+                    new Item(T("对外接口"), T("阻止 content://my.xlog/xlog 的写入；其他组件写不进事件库"), Config.K_LXLOG_PROVIDER),
+                    new Item(T("上报出口"), T("拦截 osfsr.lenovomm.com 与 gr.lenovomm.com/reaper/"), Config.K_LXLOG_NET),
+                    new Item(T("使用行为采集"), T("停用 UsageCollectorService 的采集入口；系统「使用时长」类统计会缺数据（默认关闭）"), Config.K_LXLOG_COLLECT),
+            }, T("拦截使用行为的采集与上报；采集入口另需单独打开。")),
+            new Group(T("联想设备标识（ZuiDeviceid）"), "com.zui.deviceidservice", Config.K_G_LENOVO_DEVID, new Item[]{
+                    new Item(T("标识上报"), T("只拦 /zui/v1/imeimapping 这一条 IMEI / OAID 上报；同域其他接口照常"), Config.K_LDID_NET),
+                    new Item(T("跨应用取标识"), T("Binder 返回的 OAID 置空；调用方可能反复请求或报错（默认关闭）"), Config.K_LDID_OAID),
+            }, T("拦截 IMEI / OAID 映射上报；标识查询另需单独打开。")),
             new Group(T("运营商服务"), "com.xiaomi.registration", Config.K_G_REGISTRATION, new Item[]{
                     new Item(T("设备注册（zzhc）"), T("拦截 IMEI / IMSI / ICCID 注册上报；VoLTE / 运营商功能可能异常"), Config.K_REG_ZZHC),
                     new Item(T("明文 CTEI 上报"), T("拦截 http://typdm.tydevice.com 的 IMEI / MAC / BSSID 明文 GET"), Config.K_REG_TYPDM),

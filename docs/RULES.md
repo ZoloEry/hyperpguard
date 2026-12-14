@@ -53,6 +53,28 @@
 | trustservice | `deviceapi.micloud.xiaomi.net` + MRM 屏蔽 | 远程认证、设备证书、查找设备 |
 | 翻译组件 | `xiaomixiaoai.com` + `/speech/` | 语音识别；文字翻译不受影响 |
 
+## 联想 ZUXOS（TabletUE / ZuiXlog / ZuiDeviceid）
+
+取证机型：Lenovo TB324ZC，ZUXOS 2.0.10.262（`TB324ZC_CN_OPEN_USER_Q00029.0_A16_ZUXOS_2.0.10.262_ST_260919`），Android 16。
+三个组件都在 `/system/priv-app` 下，均为默认启用的系统应用。下表判据全部来自这三个 APK 的 manifest、DEX 常量与 smali 分支，没有抓包与运行时验证；详细证据与未覆盖项见 [LENOVO.md](LENOVO.md)。
+
+| 应用 | 规则 | 依据 |
+|---|---|---|
+| TabletUE | Reaper 方法层 | `com.lenovo.lps.reaper.sdk.AnalyticsTracker` 的 `trackEvent*` 全系列（11 个重载，含 `trackEventBegin/Duration/End`、`trackEventBySync`）返回前直接丢弃。判据是「方法名前缀 + void + 非 abstract」，不写死参数类型：同一份 SDK 在 TabletUE 里参数是混淆类 `b.d`，在 ZuiXlog 里是 `api.ParamMap`，写死会漏 |
+| TabletUE | `content://com.lenovo.ue.device.provider/*` | `UxProvider#insert(Uri, ContentValues)` 返回 null（与它自己拒绝写入的分支一致）。manifest 里该 provider `exported=true`，权限 `com.lenovo.permission.ACCESS_USER_EXPERIENCE`；`/special` 分支还不经过 `privacy_help_improve_products` 开关 |
+| TabletUE | `upload_info` 表 | 上报队列的落表方法 `com.lenovo.ue.device.database.e#c(SQLiteDatabase, ContentValues)` 走 `SQLiteDatabase.insert("upload_info", ...)`；按表名精确匹配拦 `insert`/`insertOrThrow`/`insertWithOnConflict`/`replace`/`replaceOrThrow`，返回 `-1`。表名取自 DEX 里的 DDL，不与其它库重名 |
+| TabletUE | `uefsr.lenovomm.com`、`osfsr.lenovomm.com`、`gr.lenovomm.com` + `/reaper/server/` | FSR 是联想的反馈／服务报告出口，Reaper 上报走 `gr.lenovomm.com/reaper/server/{game,gameCompress}?appKey=`。`gr.lenovomm.com` 只断 `/reaper/server/` 前缀，同域其它接口不受影响 |
+| TabletUE | 设备标识与已装应用 | 复用隐私 API 层：`TelephonyManager#getDeviceId`、`WifiInfo#getMacAddress`、`Build#getSerial`、`Settings.Secure` 的 `android_id`、`getInstalledPackages/Applications`。本组件是采集方（`r.a` 的 `g()/k()/o()` 分别取 DeviceId／MAC／Serial），不是在替用户查东西 |
+| TabletUE | 使用记录 | `UsageStatsManager#queryEvents/queryUsageStats` 返回空；只影响本进程，系统「使用时长」显示不受影响 |
+| ZuiXlog | Reaper 方法层 | 内嵌同一套 Reaper（参数类 `api.ParamMap`）；判据同上，按前缀匹配所以两包共用一份实现 |
+| ZuiXlog | `content://my.xlog/xlog` | `XlogDBProvider#insert` 返回 null、`bulkInsert` 返回 0。manifest 对该 provider 声明了 `com.zui.xlog.service`（protectionLevel 0x3），代码内未见二次校验 |
+| ZuiXlog | `osfsr.lenovomm.com`、`gr.lenovomm.com` + `/reaper/server/` | 与 TabletUE 同一套上报出口 |
+| ZuiXlog | `UsageCollectorService` 采集入口 | **默认关闭**：`C(Intent)`（动作分发）与 `p`/`q`（两条采集落库路径）置空。关掉后系统「使用时长」类统计会缺数据 |
+| ZuiDeviceid | `cloud-service.lenovomm.com` + `/zui/v1/imeimapping` | IMEI↔OAID 映射上报（`a#O(...)`）。同域还有 light／商店等接口，只断这一条路径 |
+| ZuiDeviceid | Binder 取标识 | **默认关闭**：`DeviceidService$d#d()`（onTransact code=1）返回空串。该服务对 `com.zui.permission.GET_UDID` 有检查，OAID 未检查；返回空可能让调用方反复请求或报错 |
+
+明确不拦：`push-rest.zui.com`（推送）、`uss.lenovomm.com`（账号）、乐商店的 `RemoteSilentInstallService`（静默安装）、`com.zui.browser` 的全部规则——前者一断就是推送／账号不可用，后两者当前 `suspended`／`stopped`，等有独立的验证环境再谈。
+
 ## 明确不拦
 
 | 目标 | 原因 |

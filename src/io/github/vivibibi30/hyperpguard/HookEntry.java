@@ -330,6 +330,9 @@ public class HookEntry extends XposedModule {
         m.put("com.xiaomi.xmsf", this::h_com_xiaomi_xmsf);
         m.put("com.miui.wmsvc", this::h_com_miui_wmsvc);
         m.put("com.xiaomi.aicr", this::h_com_xiaomi_aicr);
+        m.put("com.lenovo.ue.device", this::h_com_lenovo_ue_device);
+        m.put("com.zui.xlog", this::h_com_zui_xlog);
+        m.put("com.zui.deviceidservice", this::h_com_zui_deviceidservice);
         return m;
     }
 
@@ -811,6 +814,69 @@ public class HookEntry extends XposedModule {
             List<NetGuard.Rule> r = new ArrayList<>();
             if (Config.on(Config.K_AICR_TRACK)) trackHosts(r);
             netSafe(cl, "aicr", r, false);
+            return;
+    }
+
+    private void h_com_lenovo_ue_device(String pkg, ClassLoader cl) {
+            // TabletUE：体验计划采集 + Reaper 上报；ZUXOS 2.0.10.262 / 8.6.238
+            if (!Config.on(Config.K_G_LENOVO_UE)) return;
+            Logs.i("attach lenovo.ue.device");
+            // 设备标识与已装应用列表：这个组件是采集方，不是在替用户查东西
+            if (Config.on(Config.K_LUE_IDS) || Config.on(Config.K_LUE_USAGE)) {
+                privacySafe(cl, pkg, Config.on(Config.K_LUE_IDS), Config.on(Config.K_LUE_USAGE),
+                        Config.on(Config.K_LUE_IDS), false, false);
+            }
+            if (Config.on(Config.K_LUE_TRACK)) stage("reaper ue", () -> ReaperHooks.install(this, cl, "ue"));
+            if (Config.on(Config.K_LUE_PROVIDER)) {
+                stage("ue provider", () -> LenovoHooks.ueProvider(this, cl));
+            }
+            if (Config.on(Config.K_LUE_DB)) stage("ue queue", () -> LenovoHooks.ueQueue(this, cl));
+            List<NetGuard.Rule> r = new ArrayList<>();
+            if (Config.on(Config.K_LUE_NET)) {
+                // FSR 是联想的反馈 / 服务报告出口，Reaper 走 gr.lenovomm.com 的 /reaper/ 路径
+                r.add(new NetGuard.Rule("uefsr.lenovomm.com"));
+                r.add(new NetGuard.Rule("osfsr.lenovomm.com"));
+                r.add(new NetGuard.Rule("gr.lenovomm.com", "/reaper/server/"));
+            }
+            netSafe(cl, "lenovo.ue.device", r, false);
+            return;
+    }
+
+    private void h_com_zui_xlog(String pkg, ClassLoader cl) {
+            // ZuiXlog：使用行为采集、对外事件库、Reaper 上报
+            if (!Config.on(Config.K_G_LENOVO_XLOG)) return;
+            Logs.i("attach zui.xlog");
+            if (Config.on(Config.K_LXLOG_COLLECT)) {
+                stage("xlog collect", () -> LenovoHooks.xlogCollect(this, cl));
+            }
+            if (Config.on(Config.K_LXLOG_PROVIDER)) {
+                stage("xlog provider", () -> LenovoHooks.xlogProvider(this, cl));
+            }
+            if (Config.on(Config.K_LXLOG_TRACK)) {
+                stage("reaper xlog", () -> ReaperHooks.install(this, cl, "xlog"));
+            }
+            List<NetGuard.Rule> r = new ArrayList<>();
+            if (Config.on(Config.K_LXLOG_NET)) {
+                r.add(new NetGuard.Rule("osfsr.lenovomm.com"));
+                r.add(new NetGuard.Rule("gr.lenovomm.com", "/reaper/server/"));
+            }
+            netSafe(cl, "zui.xlog", r, false);
+            return;
+    }
+
+    private void h_com_zui_deviceidservice(String pkg, ClassLoader cl) {
+            // 设备标识服务：IMEI / OAID 映射上报，Binder 对外发标识
+            if (!Config.on(Config.K_G_LENOVO_DEVID)) return;
+            Logs.i("attach zui.deviceidservice");
+            if (Config.on(Config.K_LDID_OAID)) {
+                stage("devid oaid", () -> LenovoHooks.deviceidOaid(this, cl));
+            }
+            List<NetGuard.Rule> r = new ArrayList<>();
+            if (Config.on(Config.K_LDID_NET)) {
+                // 同域还有 light / 商店等接口，只断 imeimapping 这一条
+                r.add(new NetGuard.Rule("cloud-service.lenovomm.com", "/zui/v1/imeimapping"));
+            }
+            netSafe(cl, "zui.deviceidservice", r, false);
             return;
     }
 

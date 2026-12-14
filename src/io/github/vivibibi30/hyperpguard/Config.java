@@ -59,6 +59,10 @@ public final class Config {
     public static final String K_G_MSA = "g_msa";
     public static final String K_G_WM = "g_wmsvc";
     public static final String K_G_AICR = "g_aicr";
+    /* 联想 ZUXOS（本机为 Lenovo TB324ZC / ZUXOS 2.0.10.262） */
+    public static final String K_G_LENOVO_UE = "g_lenovo_ue";
+    public static final String K_G_LENOVO_XLOG = "g_lenovo_xlog";
+    public static final String K_G_LENOVO_DEVID = "g_lenovo_devid";
 
     /* SystemHelper */
     public static final String K_SYSHELPER = "block_syshelper";
@@ -197,6 +201,35 @@ public final class Config {
     /** 云输入服务，默认关：关闭后云联想不可用 */
     public static final String K_DOUBAO_CLOUD = "block_doubao_cloud";
 
+    /* 联想 ZUXOS：TabletUE（com.lenovo.ue.device，/system/priv-app/TabletUE） */
+    /** 联想 Reaper 统计 SDK 的 trackEvent 系列：事件不入队，不落盘也不补发 */
+    public static final String K_LUE_TRACK = "block_lenovo_ue_track";
+    /** 对外接口 UxProvider.insert：其他应用往体验库写记录被拒 */
+    public static final String K_LUE_PROVIDER = "block_lenovo_ue_provider";
+    /** 本地 upload_info 表：待上报事件不落盘 */
+    public static final String K_LUE_DB = "block_lenovo_ue_db";
+    /** 上报出口 uefsr / osfsr.lenovomm.com 与 gr.lenovomm.com/reaper/ */
+    public static final String K_LUE_NET = "block_lenovo_ue_net";
+    /** 设备标识（IMEI / MAC / 序列号 / Android ID）与已装应用列表 */
+    public static final String K_LUE_IDS = "block_lenovo_ue_ids";
+    /** 使用记录查询：本组件的「应用使用情况」采集返回空 */
+    public static final String K_LUE_USAGE = "block_lenovo_ue_usage";
+
+    /* 联想 ZUXOS：ZuiXlog（com.zui.xlog，/system/priv-app/ZuiXlog） */
+    /** 内嵌的同一套 Reaper SDK（参数类是 api.ParamMap） */
+    public static final String K_LXLOG_TRACK = "block_lenovo_xlog_track";
+    /** 对外接口 XlogDBProvider：content://my.xlog/xlog 的写入被拒 */
+    public static final String K_LXLOG_PROVIDER = "block_lenovo_xlog_provider";
+    public static final String K_LXLOG_NET = "block_lenovo_xlog_net";
+    /** UsageCollectorService 的采集入口，默认关：关掉后系统「使用时长」类统计会缺数据 */
+    public static final String K_LXLOG_COLLECT = "block_lenovo_xlog_collect";
+
+    /* 联想 ZUXOS：ZuiDeviceidService（com.zui.deviceidservice，/system/priv-app/ZuiDeviceidService） */
+    /** 只断 /zui/v1/imeimapping 这一条 IMEI / OAID 上报路径 */
+    public static final String K_LDID_NET = "block_lenovo_devid_net";
+    /** Binder 返回的 OAID 置空，默认关：广告标识为空可能让调用方反复请求或报错 */
+    public static final String K_LDID_OAID = "block_lenovo_devid_oaid";
+
     /**
      * 各开关的默认值：全仓唯一一份。
      *
@@ -245,6 +278,9 @@ public final class Config {
         DEFAULTS.put(K_G_MSA, true);
         DEFAULTS.put(K_G_WM, true);
         DEFAULTS.put(K_G_AICR, true);
+        DEFAULTS.put(K_G_LENOVO_UE, true);
+        DEFAULTS.put(K_G_LENOVO_XLOG, true);
+        DEFAULTS.put(K_G_LENOVO_DEVID, true);
 
         // SystemHelper
         DEFAULTS.put(K_SYSHELPER, true);
@@ -346,6 +382,25 @@ public final class Config {
         DEFAULTS.put(K_DOUBAO_TRACK, true);
         DEFAULTS.put(K_DOUBAO_CONFIG, false);
         DEFAULTS.put(K_DOUBAO_CLOUD, false);
+
+        // 联想 ZUXOS：TabletUE
+        DEFAULTS.put(K_LUE_TRACK, true);
+        DEFAULTS.put(K_LUE_PROVIDER, true);
+        DEFAULTS.put(K_LUE_DB, true);
+        DEFAULTS.put(K_LUE_NET, true);
+        DEFAULTS.put(K_LUE_IDS, true);
+        DEFAULTS.put(K_LUE_USAGE, true);
+
+        // 联想 ZUXOS：ZuiXlog
+        DEFAULTS.put(K_LXLOG_TRACK, true);
+        DEFAULTS.put(K_LXLOG_PROVIDER, true);
+        DEFAULTS.put(K_LXLOG_NET, true);
+        DEFAULTS.put(K_LXLOG_COLLECT, false);
+
+        // 联想 ZUXOS：ZuiDeviceidService
+        DEFAULTS.put(K_LDID_NET, true);
+        DEFAULTS.put(K_LDID_OAID, false);
+
     }
 
     /** 某个键的默认值；未登记的键按 false 处理，并记一条日志便于自查 */
