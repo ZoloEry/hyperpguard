@@ -84,6 +84,9 @@ jobs:
         env:
           KS_B64: ${{ secrets.HYPERPGUARD_KS_B64 }}
           KS_PASS: ${{ secrets.HYPERPGUARD_KS_PASS }}
+          # fork 可选：换了签名密钥时用它固定期望指纹与别名，上游不配就沿用默认值
+          KS_SHA256: ${{ secrets.HYPERPGUARD_KS_SHA256 }}
+          KS_ALIAS: ${{ secrets.HYPERPGUARD_KS_ALIAS }}
           EVENT: ${{ github.event_name }}
         run: |
           mkdir -p "$RUNNER_TEMP/ks"
@@ -91,6 +94,12 @@ jobs:
             printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/ks/hyperpguard-release.keystore"
             echo "KEYSTORE=$RUNNER_TEMP/ks/hyperpguard-release.keystore" >> "$GITHUB_ENV"
             echo "KS_PASS=$KS_PASS" >> "$GITHUB_ENV"
+            if [ -n "$KS_SHA256" ]; then
+              echo "EXPECT_SHA256=$KS_SHA256" >> "$GITHUB_ENV"
+            fi
+            if [ -n "$KS_ALIAS" ]; then
+              echo "KEY_ALIAS=$KS_ALIAS" >> "$GITHUB_ENV"
+            fi
             exit 0
           fi
           # PR / fork 拿不到仓库 Secret（GitHub 不给）：生成一次性密钥只为验证能编出来。
