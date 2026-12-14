@@ -18,7 +18,7 @@
 ## 二、取证方法
 
 1. `pm list packages -s` + `dumpsys package <pkg>` 确认包存在、版本、sharedUser、provider／service 的 exported 与 permission。
-2. `pm path` 取 APK，复制到 `/data/local/tmp/recon/`（只读副本，不动原包）。
+2. `pm path` 取 APK，复制到临时目录（只读副本，不动原包）。
 3. jadx 反编译到 `/tmp/zrecon/<pkg>/sources/`，同时用 Python 解 `classes.dex` 的 `string_ids`／`type_ids`／`proto_ids`／`method_ids` 得到完整方法描述符，两份交叉核对。
 4. 域名字符串按「常量原文 + 引用它的宿主方法」记录，不按域名后缀反推用途。
 5. 表名与 DDL 取自 DEX 里的 `CREATE TABLE` 常量，不按库名猜。
