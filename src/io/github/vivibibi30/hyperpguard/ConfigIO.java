@@ -16,6 +16,7 @@ final class ConfigIO {
     private ConfigIO() {
     }
 
+
     static void show(MainActivity a, UiKit kit) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -96,9 +97,10 @@ final class ConfigIO {
             String k = kv.substring(0, i).trim();
             String v = kv.substring(i + 1).trim();
             if (Config.K_CUSTOM.equals(k)) {
-                Config.setCustomRules(a, v);
+                Config.setCustomRules(a, Config.decodeCustomRules(v));
                 applied++;
-            } else {
+            } else if (Config.hasBooleanKey(k)
+                    && ("true".equals(v) || "false".equals(v))) {
                 Config.uiSet(a, k, "true".equals(v));
                 applied++;
             }

@@ -26,6 +26,16 @@ public final class PureTest {
         eq("q(反引号)", "'$(id)'", Shell.q("$(id)"));
         eq("q(换行)", "'a\nb'", Shell.q("a\nb"));
 
+        // ---- ConfigCodec：导出显示、导入还原只解码一次 ----
+        String rules = "example.com/path?a=1 b=中;;com.example.Client#send";
+        String encodedRules = ConfigCodec.encodeCustomRules(rules);
+        eq("custom rules 单次编码", rules, ConfigCodec.decodeCustomRules(encodedRules));
+        eq("custom rules URL特殊字符", rules,
+                ConfigCodec.decodeCustomRules(ConfigCodec.encodeCustomRules(rules)));
+        eq("旧格式已编码值导入", rules, ConfigCodec.decodeCustomRules(encodedRules));
+        eq("编码文本不会二次编码", encodedRules,
+                ConfigCodec.encodeCustomRules(ConfigCodec.decodeCustomRules(encodedRules)));
+
         // ---- LogTools.blockStats ----
         eq("blockStats(空)", "", LogTools.blockStats(""));
         String log = "E HyperPGuard: blocked by HyperPGuard: tracking.miui.com /p\n"

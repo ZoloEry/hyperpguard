@@ -439,12 +439,26 @@ public final class Config {
      * 以 Settings 里已有的键值打底，再叠加本地偏好与本次改动：
      * 本地偏好被清理过时，不会把其余开关一起冲成默认值。
      */
+    private static final java.util.concurrent.ExecutorService CONFIG_SYNC =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "hyperpguard-config-sync");
+                t.setDaemon(true);
+                return t;
+            });
+
+    /** 在所有已排队配置同步完成后执行；用于确保热重载读取到最新配置。 */
+    public static void whenSynced(Runnable action) {
+        CONFIG_SYNC.execute(action);
+    }
+
     private static void syncOut(Context ctx, SharedPreferences sp, String changed) {
+        final Context app = ctx.getApplicationContext() == null ? ctx : ctx.getApplicationContext();
+        CONFIG_SYNC.execute(() -> {
         java.util.LinkedHashMap<String, String> map = new java.util.LinkedHashMap<>();
         String cur = null;
         try {
             cur = android.provider.Settings.Global.getString(
-                    ctx.getContentResolver(), GLOBAL_KEY);
+                    app.getContentResolver(), GLOBAL_KEY);
         } catch (Throwable t) {
             Logs.i("config read before sync fail: " + t);
         }
@@ -471,16 +485,16 @@ public final class Config {
             String val = e.getValue();
             if (K_CUSTOM.equals(e.getKey())) {
                 if (val == null || val.isEmpty()) continue;
-                val = urlEncode(val);
+                val = ConfigCodec.encodeCustomRules(val);
             }
             if (sb.length() > 0) sb.append('|');
             sb.append(e.getKey()).append('=').append(val);
         }
         if (sb.length() == 0) return;
         final String dump = sb.toString();
-        new Thread(() -> {
-            Shell.run("settings put global " + GLOBAL_KEY + " " + Shell.q(dump));
-        }, "hyperpguard-config-sync").start();
+        int code = Shell.run("settings put global " + GLOBAL_KEY + " " + Shell.q(dump));
+        if (code != 0) Logs.i("config sync failed: exit=" + code + " key=" + changed);
+        });
     }
 
     /** 界面读取开关：本地没有时回落到 Settings，清过数据也不会显示成默认值 */
@@ -607,6 +621,14 @@ public final class Config {
     }
 
     /** 界面读取：本地优先，被清过时回落到 Settings 里的同一份配置 */
+    static boolean hasBooleanKey(String key) {
+        return DEFAULTS.containsKey(key);
+    }
+
+    static String decodeCustomRules(String value) {
+        return ConfigCodec.decodeCustomRules(value);
+    }
+
     public static String customRulesRaw(Context ctx) {
         String v = ui(ctx).getString(K_CUSTOM, "");
         if (v != null && !v.isEmpty()) return v;

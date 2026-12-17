@@ -2063,7 +2063,10 @@ public class MainActivity extends Activity {
         if (pkg == null || pkg.isEmpty()) hotReloadAll = true;
         else hotReloadPkgs.add(pkg);
         ui.removeCallbacks(hotReloadTask);
-        ui.postDelayed(hotReloadTask, 600);
+        Config.whenSynced(() -> ui.post(() -> {
+            ui.removeCallbacks(hotReloadTask);
+            ui.postDelayed(hotReloadTask, 600);
+        }));
     }
 
     private void flushHotReload() {
