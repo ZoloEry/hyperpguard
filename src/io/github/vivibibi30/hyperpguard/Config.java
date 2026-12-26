@@ -15,7 +15,7 @@ public final class Config {
 
     public static final String PKG = "io.github.vivibibi30.hyperpguard";
     public static final String PREFS = "pg";
-    public static final String VERSION = "2.1.3";
+    public static final String VERSION = "2.1.4";
 
     /* 全局 */
     public static final String K_MASTER = "master";
@@ -418,6 +418,8 @@ public final class Config {
     /** 迁移标记：每个迁移只跑一次。放在独立偏好里，不跟着 pg 一起同步进 Settings */
     private static final String K_MIGRATED_1613 = "migrated_1613";
     private static final String PREFS_MIGRATION = "pg_migration";
+    /** 2.1.4：自定义规则二次编码的一次性修复标记。 */
+    private static final String K_MIGRATED_RULES_214 = "custom_rules_encoding_214";
 
     /**
      * 1.6.13 把三个开关并进两个，旧键不再被读取。升级时把旧键上的选择搬过去：
@@ -431,29 +433,12 @@ public final class Config {
         SharedPreferences sp = ui(ctx);
         // 迁移标记不该跟着 pg 同步进 Settings：1.6.13 测试期内曾写在这里，见到就清掉
         if (sp.contains(K_MIGRATED_1613)) sp.edit().remove(K_MIGRATED_1613).apply();
-        normalizeCustomRules(ctx, sp);
         if (done.getBoolean(K_MIGRATED_1613, false)) return;
         mergeLegacy(ctx, sp, "sogou pingback",
                 new String[]{K_SOGOU_KPI2_OLD, K_SOGOU_INSTANT_OLD}, K_SOGOU_PINGBACK);
         mergeLegacy(ctx, sp, "mitype hosts",
                 new String[]{K_MITYPE_HOSTS_OLD}, K_MITYPE_TRACK);
         done.edit().putBoolean(K_MIGRATED_1613, true).apply();
-    }
-
-    /**
-     * 把历史遗留的多层编码规则还原成明文。
-     *
-     * 旧版本导入时不解码，规则每往返一次就多一层 %XX；读侧已经用 decodeStable 兜住，
-     * 这里再把偏好里的值也写回明文，设置页就不会显示成一串编码。幂等，可以每次启动都跑。
-     */
-    private static void normalizeCustomRules(Context ctx, SharedPreferences sp) {
-        String raw = sp.getString(K_CUSTOM, "");
-        if (raw == null || raw.isEmpty()) return;
-        String plain = ConfigCodec.decodeStable(raw);
-        if (plain.equals(raw)) return;
-        sp.edit().putString(K_CUSTOM, plain).apply();
-        syncOut(ctx);
-        Logs.i("custom rules normalized");
     }
 
     private static void mergeLegacy(Context ctx, SharedPreferences sp, String what,
@@ -506,23 +491,6 @@ public final class Config {
 
     public static void uiSet(Context ctx, String key, boolean v) {
         ui(ctx).edit().putBoolean(key, v).apply();
-        invalidateCache();
-        syncOut(ctx);
-    }
-
-    /**
-     * 批量写：导入配置时一次性落盘。
-     *
-     * 逐键调用 {@link #uiSet} 会让合并写每次都被新世代打断，导入 100 个键就是 100 次
-     * 「请求 → 合并」；这里先把偏好写完，再只发一次同步请求。
-     */
-    public static void uiApply(Context ctx, java.util.Map<String, Boolean> bools, String customRules) {
-        SharedPreferences.Editor e = ui(ctx).edit();
-        for (java.util.Map.Entry<String, Boolean> en : bools.entrySet()) {
-            e.putBoolean(en.getKey(), en.getValue());
-        }
-        if (customRules != null) e.putString(K_CUSTOM, customRules);
-        e.apply();
         invalidateCache();
         syncOut(ctx);
     }
@@ -594,10 +562,12 @@ public final class Config {
                 if (i <= 0) continue;
                 String k = kv.substring(0, i).trim();
                 String val = kv.substring(i + 1).trim();
-                map.put(k, K_CUSTOM.equals(k) ? ConfigCodec.decodeStable(val) : val);
+                map.put(k, K_CUSTOM.equals(k) ? ConfigCodec.decodeCustomRules(val) : val);
             }
         }
         for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+            // __ 前缀是本地私有键（迁移标记、备份），不进 settings 共享串
+            if (e.getKey().startsWith("__")) continue;
             Object v = e.getValue();
             if (v instanceof Boolean) map.put(e.getKey(), String.valueOf(v));
             else if (v instanceof String) map.put(e.getKey(), (String) v);
@@ -607,7 +577,7 @@ public final class Config {
             String val = e.getValue();
             if (K_CUSTOM.equals(e.getKey())) {
                 if (val == null || val.isEmpty()) continue;
-                val = ConfigCodec.encode(ConfigCodec.decodeStable(val));
+                val = ConfigCodec.encodeCustomRules(val);
             }
             if (val == null) continue;
             if (sb.length() > 0) sb.append('|');
@@ -724,7 +694,7 @@ public final class Config {
                 if (i <= 0) continue;
                 String k = kv.substring(0, i).trim();
                 String val = kv.substring(i + 1).trim();
-                if (K_CUSTOM.equals(k)) CUSTOM = ConfigCodec.decodeStable(val);
+                if (K_CUSTOM.equals(k)) CUSTOM = ConfigCodec.decodeCustomRules(val);
                 else REMOTE.put(k, "true".equals(val));
             }
         } catch (Throwable t) {
@@ -743,7 +713,42 @@ public final class Config {
         syncOut(ctx);
     }
 
-    /** 界面读取：本地优先，被清过时回落到 Settings 里的同一份配置 */
+    /** 批量导入：一次写盘、一次 settings 同步，避免每个键都 fork 一次 root shell。 */
+    public static void applyImported(Context ctx, java.util.Map<String, Object> values) {
+        if (values == null || values.isEmpty()) return;
+        SharedPreferences sp = ui(ctx);
+        SharedPreferences.Editor ed = sp.edit();
+        for (java.util.Map.Entry<String, Object> e : values.entrySet()) {
+            Object v = e.getValue();
+            if (v instanceof Boolean) ed.putBoolean(e.getKey(), (Boolean) v);
+            else if (v instanceof String) ed.putString(e.getKey(), (String) v);
+        }
+        ed.apply();
+        invalidateCache();
+        syncOut(ctx);
+    }
+
+    /**
+     * 一次性迁移：旧版导入把自定义规则二次编码，升级后界面会显示 %xx。
+     * 标记与迁移前的原值都放独立偏好（PREFS_MIGRATION），不写进 Settings.Global。
+     */
+    public static void migrateLegacyRules(Context ctx) {
+        SharedPreferences done = ctx.getSharedPreferences(PREFS_MIGRATION, Context.MODE_PRIVATE);
+        if (done.getBoolean(K_MIGRATED_RULES_214, false)) return;
+        SharedPreferences sp = ui(ctx);
+        String v = sp.getString(K_CUSTOM, "");
+        String migrated = ConfigCodec.migrateLegacy(v);
+        boolean changed = !migrated.equals(v == null ? "" : v);
+        if (changed) {
+            sp.edit().putString(K_CUSTOM, migrated).apply();
+            done.edit().putString("custom_rules_backup_214", v).apply();
+            invalidateCache();
+            syncOut(ctx);
+            Logs.i("custom rules migrated: legacy double-encoding fixed");
+        }
+        done.edit().putBoolean(K_MIGRATED_RULES_214, true).apply();
+    }
+
     public static String customRulesRaw(Context ctx) {
         String v = ui(ctx).getString(K_CUSTOM, "");
         if (v != null && !v.isEmpty()) return v;
@@ -754,7 +759,7 @@ public final class Config {
                 for (String kv : all.split("\\|")) {
                     int i = kv.indexOf('=');
                     if (i > 0 && K_CUSTOM.equals(kv.substring(0, i).trim())) {
-                        return ConfigCodec.decodeStable(kv.substring(i + 1).trim());
+                        return ConfigCodec.decodeCustomRules(kv.substring(i + 1).trim());
                     }
                 }
             }

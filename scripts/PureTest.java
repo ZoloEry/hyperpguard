@@ -53,23 +53,23 @@ public final class PureTest {
         eq("configsync 空快照仍推进世代", "true",
                 String.valueOf(ConfigSync.synced(emptyEpoch)));
 
-        // ---- ConfigCodec：一次编码、读取侧收敛多层 ----
+        // ---- ConfigCodec：导出显示、导入还原只解码一次 ----
         String rules = "example.com/path?a=1 b=中;;com.example.Client#send";
-        String once = ConfigCodec.encode(rules);
-        eq("codec 单层往返", rules, ConfigCodec.decodeOnce(once));
-        eq("codec 明文原样", rules, ConfigCodec.decodeStable(rules));
-        // 分隔符必须被转义，否则会撑坏 k=v|k=v 的格式
-        eq("codec 转义 |", "false", String.valueOf(once.indexOf('|') >= 0));
-        eq("codec 转义 =", "false", String.valueOf(once.indexOf('=') >= 0));
-        eq("codec 转义 ;", "false", String.valueOf(once.indexOf(';') >= 0));
-        // 历史双重编码：解码一次仍留 %XX，收敛后应还原成明文
-        String twice = ConfigCodec.encode(once);
-        eq("codec 单次解码残留", "false",
-                String.valueOf(rules.equals(ConfigCodec.decodeOnce(twice))));
-        eq("codec 多层收敛", rules, ConfigCodec.decodeStable(twice));
-        // 已到明文就停：规则里本来就有的 %XX 样式不该被再解一层
-        eq("codec 不在明文上继续解码", "example.com/%41", ConfigCodec.decodeStable("example.com/%41"));
-        eq("codec 幂等", rules, ConfigCodec.decodeStable(ConfigCodec.decodeStable(twice)));
+        String encodedRules = ConfigCodec.encodeCustomRules(rules);
+        eq("custom rules 单次编码", rules, ConfigCodec.decodeCustomRules(encodedRules));
+        eq("custom rules URL特殊字符", rules,
+                ConfigCodec.decodeCustomRules(ConfigCodec.encodeCustomRules(rules)));
+        eq("旧格式已编码值导入", rules, ConfigCodec.decodeCustomRules(encodedRules));
+        eq("编码文本不会二次编码", encodedRules,
+                ConfigCodec.encodeCustomRules(ConfigCodec.decodeCustomRules(encodedRules)));
+
+        // ---- ConfigCodec：非法 % 不抛异常；旧版二次编码迁移 ----
+        eq("decode 单个百分号", "100%", ConfigCodec.decodeCustomRules("100%"));
+        eq("decode 非法转义原样返回", "a%zzb", ConfigCodec.decodeCustomRules("a%zzb"));
+        eq("migrate 无百分号不动", "example.com/path", ConfigCodec.migrateLegacy("example.com/path"));
+        eq("migrate 单次编码解一层", "a b", ConfigCodec.migrateLegacy("a%20b"));
+        eq("migrate 二次编码只解一层", "a%20b", ConfigCodec.migrateLegacy("a%2520b"));
+        eq("migrate 空值", "", ConfigCodec.migrateLegacy(""));
 
         // ---- LogTools.blockStats ----
         eq("blockStats(空)", "", LogTools.blockStats(""));

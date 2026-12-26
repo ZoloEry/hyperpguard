@@ -22,7 +22,7 @@
 HookEntry.java     入口；onPackageReady 后查 handlers 表（包名 → 处理函数）分发到各层
 Config.java        开关常量、配置通道（Settings.Global 的 hyperpguard_conf）、批量应用与同步栅栏
 ConfigSync.java    配置落盘的唯一 worker：合并写 + 世代栅栏（卡住由调用方超时兜底）
-ConfigCodec.java   配置串里字符串值的唯一编解码器（读取侧收敛多层编码）
+ConfigCodec.java   自定义规则编解码及旧值单层迁移（非法转义原样保留）
 I18n.java          界面英文查表（中文是唯一来源，查不到原样返回）
 NetGuard.java      网络层与规则匹配
 PrivacyApis.java   隐私 API 层

@@ -16,6 +16,7 @@ final class ConfigIO {
     private ConfigIO() {
     }
 
+
     static void show(MainActivity a, UiKit kit) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -85,8 +86,8 @@ final class ConfigIO {
             Toast.makeText(a, "没有找到 key=value 配置行", Toast.LENGTH_SHORT).show();
             return;
         }
-        java.util.LinkedHashMap<String, Boolean> bools = new java.util.LinkedHashMap<>();
-        String customRules = null;
+        java.util.LinkedHashMap<String, Object> values = new java.util.LinkedHashMap<>();
+        int applied = 0;
         int ignored = 0;
         for (String kv : raw.split("\\|")) {
             int i = kv.indexOf('=');
@@ -94,16 +95,18 @@ final class ConfigIO {
             String k = kv.substring(0, i).trim();
             String v = kv.substring(i + 1).trim();
             if (Config.K_CUSTOM.equals(k)) {
-                // 备份里的规则是编码形态，还原成明文再存，否则每次导入都会多一层
-                customRules = ConfigCodec.decodeStable(v);
-            } else if (Config.hasBooleanKey(k) && ("true".equals(v) || "false".equals(v))) {
-                bools.put(k, "true".equals(v));
+                values.put(k, ConfigCodec.decodeCustomRules(v));
+                applied++;
+            } else if (Config.hasBooleanKey(k)
+                    && ("true".equals(v) || "false".equals(v))) {
+                values.put(k, Boolean.valueOf("true".equals(v)));
+                applied++;
             } else {
-                ignored++;   // 未知键或非法值：跳过，不让它污染配置
+                ignored++;
             }
         }
-        Config.uiApply(a, bools, customRules);
-        int applied = bools.size() + (customRules == null ? 0 : 1);
+        // 一次性写盘 + 一次 settings 同步：原先每个键都触发一次 root shell，满配置时很慢
+        Config.applyImported(a, values);
         Toast.makeText(a, ignored == 0 ? "已导入 " + applied + " 项，正在热重载"
                 : "已导入 " + applied + " 项，跳过 " + ignored + " 项未知配置",
                 Toast.LENGTH_SHORT).show();
