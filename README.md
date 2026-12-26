@@ -235,7 +235,7 @@ build.sh              一键构建
 ### 2.1.1
 
 - 修电信自动注册短信漏拦：`sendDataMessage` 补挂六参数重载（注册组件用的是带 `deliveryIntent` 的版本）
-- 修网络层拒绝可能被框架吞掉：五处网络 hook 注册改 `PASSTHROUGH`；IPv6 判定改用只认数字的解析器，不再递归查询自己被拦（[@KANGKKKKKKK](https://github.com/KANGKKKKKKK)）
+- 修网络层拒绝可能被框架吞掉：五处网络 hook 注册改 `PASSTHROUGH`；IPv6 判定改用只认数字的解析器，不再递归查询自己被拦（[@Ru1n9527](https://github.com/Ru1n9527)）
 - 主页「开关打开 = 拦截该行为」提示移到「组件拦截」页标题下，避免与「记录未命中」「热重载」这类功能开关混淆
 
 ### 2.1.0
@@ -269,7 +269,7 @@ build.sh              一键构建
 
 ## 致谢
 
-@KANGKKKKKKK
+[@Ru1n9527](https://github.com/Ru1n9527)
 
 - PR #20：默认值收敛到 `Config.DEFAULTS`、1.6.12 三个旧键的迁移、`Hooks.allByName` 兜住反射异常、自查脚本新增三项检查
 - PR #21：CI 增加 `pull_request` 触发，改动分支在合并前也能拿到构建结果
