@@ -26,6 +26,51 @@ public final class PureTest {
         eq("q(反引号)", "'$(id)'", Shell.q("$(id)"));
         eq("q(换行)", "'a\nb'", Shell.q("a\nb"));
 
+        // ---- ConfigSync：合并写、非阻塞请求、世代栅栏 ----
+        final java.util.concurrent.atomic.AtomicInteger writes =
+                new java.util.concurrent.atomic.AtomicInteger();
+        ConfigSync.bind(() -> "a=true", dump -> writes.incrementAndGet());
+        long t0 = System.currentTimeMillis();
+        long first = ConfigSync.request();
+        for (int i = 0; i < 20; i++) ConfigSync.request();
+        long last = ConfigSync.request();
+        long spent = System.currentTimeMillis() - t0;
+        eq("configsync request 不阻塞", "true", String.valueOf(spent < 500));
+        eq("configsync 未落盘前 synced=false", "false",
+                String.valueOf(ConfigSync.synced(last)));
+        waitSynced(last, 3000);
+        eq("configsync 已落盘 synced=true", "true", String.valueOf(ConfigSync.synced(last)));
+        eq("configsync 旧世代一并满足", "true", String.valueOf(ConfigSync.synced(first)));
+        eq("configsync 21 次请求合并成极少写入", "true",
+                String.valueOf(writes.get() >= 1 && writes.get() <= 3));
+
+        // 空快照不该触发写入，但世代仍要推进，否则等待方永远等不到
+        ConfigSync.bind(() -> "", dump -> writes.incrementAndGet());
+        int before = writes.get();
+        long emptyEpoch = ConfigSync.request();
+        waitSynced(emptyEpoch, 3000);
+        eq("configsync 空快照不写盘", String.valueOf(before), String.valueOf(writes.get()));
+        eq("configsync 空快照仍推进世代", "true",
+                String.valueOf(ConfigSync.synced(emptyEpoch)));
+
+        // ---- ConfigCodec：一次编码、读取侧收敛多层 ----
+        String rules = "example.com/path?a=1 b=中;;com.example.Client#send";
+        String once = ConfigCodec.encode(rules);
+        eq("codec 单层往返", rules, ConfigCodec.decodeOnce(once));
+        eq("codec 明文原样", rules, ConfigCodec.decodeStable(rules));
+        // 分隔符必须被转义，否则会撑坏 k=v|k=v 的格式
+        eq("codec 转义 |", "false", String.valueOf(once.indexOf('|') >= 0));
+        eq("codec 转义 =", "false", String.valueOf(once.indexOf('=') >= 0));
+        eq("codec 转义 ;", "false", String.valueOf(once.indexOf(';') >= 0));
+        // 历史双重编码：解码一次仍留 %XX，收敛后应还原成明文
+        String twice = ConfigCodec.encode(once);
+        eq("codec 单次解码残留", "false",
+                String.valueOf(rules.equals(ConfigCodec.decodeOnce(twice))));
+        eq("codec 多层收敛", rules, ConfigCodec.decodeStable(twice));
+        // 已到明文就停：规则里本来就有的 %XX 样式不该被再解一层
+        eq("codec 不在明文上继续解码", "example.com/%41", ConfigCodec.decodeStable("example.com/%41"));
+        eq("codec 幂等", rules, ConfigCodec.decodeStable(ConfigCodec.decodeStable(twice)));
+
         // ---- LogTools.blockStats ----
         eq("blockStats(空)", "", LogTools.blockStats(""));
         String log = "E HyperPGuard: blocked by HyperPGuard: tracking.miui.com /p\n"
@@ -62,6 +107,19 @@ public final class PureTest {
 
         System.out.println("通过 " + passed + " 项，失败 " + failed + " 项");
         if (failed > 0) System.exit(1);
+    }
+
+    /** 等某个世代落盘，最多等 timeoutMs；超时也返回，由断言去判 */
+    private static void waitSynced(long epoch, long timeoutMs) {
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (!ConfigSync.synced(epoch) && System.currentTimeMillis() < deadline) {
+            try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
     }
 
     private static void eq(String name, String expect, String actual) {

@@ -431,12 +431,29 @@ public final class Config {
         SharedPreferences sp = ui(ctx);
         // 迁移标记不该跟着 pg 同步进 Settings：1.6.13 测试期内曾写在这里，见到就清掉
         if (sp.contains(K_MIGRATED_1613)) sp.edit().remove(K_MIGRATED_1613).apply();
+        normalizeCustomRules(ctx, sp);
         if (done.getBoolean(K_MIGRATED_1613, false)) return;
         mergeLegacy(ctx, sp, "sogou pingback",
                 new String[]{K_SOGOU_KPI2_OLD, K_SOGOU_INSTANT_OLD}, K_SOGOU_PINGBACK);
         mergeLegacy(ctx, sp, "mitype hosts",
                 new String[]{K_MITYPE_HOSTS_OLD}, K_MITYPE_TRACK);
         done.edit().putBoolean(K_MIGRATED_1613, true).apply();
+    }
+
+    /**
+     * 把历史遗留的多层编码规则还原成明文。
+     *
+     * 旧版本导入时不解码，规则每往返一次就多一层 %XX；读侧已经用 decodeStable 兜住，
+     * 这里再把偏好里的值也写回明文，设置页就不会显示成一串编码。幂等，可以每次启动都跑。
+     */
+    private static void normalizeCustomRules(Context ctx, SharedPreferences sp) {
+        String raw = sp.getString(K_CUSTOM, "");
+        if (raw == null || raw.isEmpty()) return;
+        String plain = ConfigCodec.decodeStable(raw);
+        if (plain.equals(raw)) return;
+        sp.edit().putString(K_CUSTOM, plain).apply();
+        syncOut(ctx);
+        Logs.i("custom rules normalized");
     }
 
     private static void mergeLegacy(Context ctx, SharedPreferences sp, String what,
@@ -488,24 +505,86 @@ public final class Config {
     }
 
     public static void uiSet(Context ctx, String key, boolean v) {
-        SharedPreferences sp = ui(ctx);
-        sp.edit().putBoolean(key, v).apply();
+        ui(ctx).edit().putBoolean(key, v).apply();
         invalidateCache();
-        syncOut(ctx, sp, key);
+        syncOut(ctx);
+    }
+
+    /**
+     * 批量写：导入配置时一次性落盘。
+     *
+     * 逐键调用 {@link #uiSet} 会让合并写每次都被新世代打断，导入 100 个键就是 100 次
+     * 「请求 → 合并」；这里先把偏好写完，再只发一次同步请求。
+     */
+    public static void uiApply(Context ctx, java.util.Map<String, Boolean> bools, String customRules) {
+        SharedPreferences.Editor e = ui(ctx).edit();
+        for (java.util.Map.Entry<String, Boolean> en : bools.entrySet()) {
+            e.putBoolean(en.getKey(), en.getValue());
+        }
+        if (customRules != null) e.putString(K_CUSTOM, customRules);
+        e.apply();
+        invalidateCache();
+        syncOut(ctx);
     }
 
     /**
      * 把开关写进 Settings.Global 的一个自定义 key，目标进程读它。
      *
-     * 以 Settings 里已有的键值打底，再叠加本地偏好与本次改动：
-     * 本地偏好被清理过时，不会把其余开关一起冲成默认值。
+     * 只负责「请求落盘」：真正的读改写由 {@link ConfigSync} 的单个 worker 串行完成，
+     * 快照在 worker 里现取，所以连点开关只会写出最终状态，不会互相覆盖。
      */
-    private static void syncOut(Context ctx, SharedPreferences sp, String changed) {
+    private static void syncOut(Context ctx) {
+        final Context app = ctx.getApplicationContext() == null ? ctx : ctx.getApplicationContext();
+        final SharedPreferences sp = ui(app);
+        ConfigSync.bind(() -> buildDump(app, sp), dump -> {
+            int code = Shell.run("settings put global " + GLOBAL_KEY + " " + Shell.q(dump));
+            if (code != 0) Logs.i("config sync failed: exit=" + code);
+        });
+        ConfigSync.request();
+    }
+
+    /**
+     * 等这次配置落盘后执行 action；超时也执行。
+     *
+     * 用调用方给的 Handler 轮询，不起线程也不用阻塞等待：root 授权弹窗把
+     * settings put 卡住时，热重载最多晚 timeoutMs，不会永远不触发。
+     */
+    public static void afterSync(android.os.Handler handler, long timeoutMs, Runnable action) {
+        final long epoch = ConfigSync.requested();
+        final long deadline = android.os.SystemClock.uptimeMillis() + Math.max(0, timeoutMs);
+        final Runnable[] poll = new Runnable[1];
+        poll[0] = () -> {
+            if (ConfigSync.synced(epoch) || android.os.SystemClock.uptimeMillis() >= deadline) {
+                action.run();
+            } else {
+                handler.postDelayed(poll[0], 50);
+            }
+        };
+        handler.post(poll[0]);
+    }
+
+    /**
+     * 当前配置串的内容，不落盘。
+     *
+     * 导出走这里而不是回读 Settings.Global：导出是同步动作，回读会拿到上一次写入的内容。
+     */
+    public static String snapshot(Context ctx) {
+        Context app = ctx.getApplicationContext() == null ? ctx : ctx.getApplicationContext();
+        return buildDump(app, ui(app));
+    }
+
+    /**
+     * 合成配置串：以 Settings 里已有的键打底，再叠加本地偏好。
+     *
+     * 打底是为了本地偏好被清过时不把其余开关一起冲成默认值；叠加偏好则保证
+     * 本机改过的值优先。自定义规则统一编码一次。
+     */
+    private static String buildDump(Context app, SharedPreferences sp) {
         java.util.LinkedHashMap<String, String> map = new java.util.LinkedHashMap<>();
         String cur = null;
         try {
             cur = android.provider.Settings.Global.getString(
-                    ctx.getContentResolver(), GLOBAL_KEY);
+                    app.getContentResolver(), GLOBAL_KEY);
         } catch (Throwable t) {
             Logs.i("config read before sync fail: " + t);
         }
@@ -515,7 +594,7 @@ public final class Config {
                 if (i <= 0) continue;
                 String k = kv.substring(0, i).trim();
                 String val = kv.substring(i + 1).trim();
-                map.put(k, K_CUSTOM.equals(k) ? urlDecode(val) : val);
+                map.put(k, K_CUSTOM.equals(k) ? ConfigCodec.decodeStable(val) : val);
             }
         }
         for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
@@ -523,25 +602,18 @@ public final class Config {
             if (v instanceof Boolean) map.put(e.getKey(), String.valueOf(v));
             else if (v instanceof String) map.put(e.getKey(), (String) v);
         }
-        Object localChanged = sp.getAll().get(changed);
-        map.put(changed, localChanged instanceof String
-                ? (String) localChanged : String.valueOf(sp.getBoolean(changed, false)));
-
-        final StringBuilder sb = new StringBuilder();
+        StringBuilder sb = new StringBuilder();
         for (java.util.Map.Entry<String, String> e : map.entrySet()) {
             String val = e.getValue();
             if (K_CUSTOM.equals(e.getKey())) {
                 if (val == null || val.isEmpty()) continue;
-                val = urlEncode(val);
+                val = ConfigCodec.encode(ConfigCodec.decodeStable(val));
             }
+            if (val == null) continue;
             if (sb.length() > 0) sb.append('|');
             sb.append(e.getKey()).append('=').append(val);
         }
-        if (sb.length() == 0) return;
-        final String dump = sb.toString();
-        new Thread(() -> {
-            Shell.run("settings put global " + GLOBAL_KEY + " " + Shell.q(dump));
-        }, "hyperpguard-config-sync").start();
+        return sb.toString();
     }
 
     /** 界面读取开关：本地没有时回落到 Settings，清过数据也不会显示成默认值 */
@@ -652,7 +724,7 @@ public final class Config {
                 if (i <= 0) continue;
                 String k = kv.substring(0, i).trim();
                 String val = kv.substring(i + 1).trim();
-                if (K_CUSTOM.equals(k)) CUSTOM = urlDecode(val);
+                if (K_CUSTOM.equals(k)) CUSTOM = ConfigCodec.decodeStable(val);
                 else REMOTE.put(k, "true".equals(val));
             }
         } catch (Throwable t) {
@@ -660,11 +732,15 @@ public final class Config {
         }
     }
 
+    /** 是否是本模块认识的布尔开关；导入配置时用来挡掉陌生键 */
+    public static boolean hasBooleanKey(String key) {
+        return key != null && DEFAULTS.containsKey(key);
+    }
+
     public static void setCustomRules(Context ctx, String rules) {
-        SharedPreferences sp = ui(ctx);
-        sp.edit().putString(K_CUSTOM, rules).apply();
+        ui(ctx).edit().putString(K_CUSTOM, rules).apply();
         invalidateCache();
-        syncOut(ctx, sp, K_CUSTOM);
+        syncOut(ctx);
     }
 
     /** 界面读取：本地优先，被清过时回落到 Settings 里的同一份配置 */
@@ -678,7 +754,7 @@ public final class Config {
                 for (String kv : all.split("\\|")) {
                     int i = kv.indexOf('=');
                     if (i > 0 && K_CUSTOM.equals(kv.substring(0, i).trim())) {
-                        return urlDecode(kv.substring(i + 1).trim());
+                        return ConfigCodec.decodeStable(kv.substring(i + 1).trim());
                     }
                 }
             }
@@ -715,22 +791,6 @@ public final class Config {
             out.add(item);
         }
         return out;
-    }
-
-    private static String urlEncode(String s) {
-        try {
-            return java.net.URLEncoder.encode(s, "UTF-8");
-        } catch (Throwable t) {
-            return s;
-        }
-    }
-
-    private static String urlDecode(String s) {
-        try {
-            return java.net.URLDecoder.decode(s, "UTF-8");
-        } catch (Throwable t) {
-            return s;
-        }
     }
 
     public static int size() {

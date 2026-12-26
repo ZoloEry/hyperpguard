@@ -50,12 +50,8 @@ final class ConfigIO {
 
     private static void export(MainActivity a) {
         new Thread(() -> {
-            String raw = "";
-            try {
-                raw = android.provider.Settings.Global.getString(
-                        a.getContentResolver(), Config.GLOBAL_KEY);
-            } catch (Throwable ignored) {
-            }
+            // 走内存快照而不是回读 Settings：导出是同步动作，回读会拿到上一次写入的内容
+            String raw = Config.snapshot(a);
             java.util.List<String> scope = a.safeScope();
             String content = "# HyperPGuard " + Config.VERSION + " 配置备份\n"
                     + "# 作用域：" + (scope == null ? "读取失败" : scope.toString()) + "\n"
@@ -89,21 +85,28 @@ final class ConfigIO {
             Toast.makeText(a, "没有找到 key=value 配置行", Toast.LENGTH_SHORT).show();
             return;
         }
-        int applied = 0;
+        java.util.LinkedHashMap<String, Boolean> bools = new java.util.LinkedHashMap<>();
+        String customRules = null;
+        int ignored = 0;
         for (String kv : raw.split("\\|")) {
             int i = kv.indexOf('=');
             if (i <= 0) continue;
             String k = kv.substring(0, i).trim();
             String v = kv.substring(i + 1).trim();
             if (Config.K_CUSTOM.equals(k)) {
-                Config.setCustomRules(a, v);
-                applied++;
+                // 备份里的规则是编码形态，还原成明文再存，否则每次导入都会多一层
+                customRules = ConfigCodec.decodeStable(v);
+            } else if (Config.hasBooleanKey(k) && ("true".equals(v) || "false".equals(v))) {
+                bools.put(k, "true".equals(v));
             } else {
-                Config.uiSet(a, k, "true".equals(v));
-                applied++;
+                ignored++;   // 未知键或非法值：跳过，不让它污染配置
             }
         }
-        Toast.makeText(a, "已导入 " + applied + " 项，正在热重载", Toast.LENGTH_SHORT).show();
+        Config.uiApply(a, bools, customRules);
+        int applied = bools.size() + (customRules == null ? 0 : 1);
+        Toast.makeText(a, ignored == 0 ? "已导入 " + applied + " 项，正在热重载"
+                : "已导入 " + applied + " 项，跳过 " + ignored + " 项未知配置",
+                Toast.LENGTH_SHORT).show();
         a.scheduleHotReload(null);
     }
 

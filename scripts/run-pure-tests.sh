@@ -73,6 +73,8 @@ javac --release 11 -encoding UTF-8 -nowarn -d "$OUT" $(find "$STUB_SRC" -name '*
 CP="$OUT:$ROOT/libs/libxposed-api.jar"
 javac --release 11 -encoding UTF-8 -nowarn -cp "$CP" -d "$OUT" \
   "$SRC/Logs.java" \
+  "$SRC/ConfigCodec.java" \
+  "$SRC/ConfigSync.java" \
   "$SRC/Shell.java" \
   "$SRC/LogTools.java" \
   "$SRC/NetGuard.java" \

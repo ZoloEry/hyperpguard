@@ -2083,7 +2083,11 @@ public class MainActivity extends Activity {
         if (pkg == null || pkg.isEmpty()) hotReloadAll = true;
         else hotReloadPkgs.add(pkg);
         ui.removeCallbacks(hotReloadTask);
-        ui.postDelayed(hotReloadTask, 600);
+        // 等配置落盘再重载，保证注入进程读到的是这一版；root 卡住时最多等 1.5s 照常重载
+        Config.afterSync(ui, 1500, () -> {
+            ui.removeCallbacks(hotReloadTask);
+            ui.postDelayed(hotReloadTask, 600);
+        });
     }
 
     private void flushHotReload() {
