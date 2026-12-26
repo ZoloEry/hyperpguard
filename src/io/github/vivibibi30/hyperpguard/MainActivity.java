@@ -262,6 +262,7 @@ public class MainActivity extends Activity {
         bindServiceHelper();
         restoreScrollY = b == null ? 0 : b.getInt("scrollY", 0);
         Config.migrateLegacyKeys(this);
+        Config.migrateLegacyRules(this);
         buildUi();
         try {
             registerReceiver(themeReceiver,

@@ -90,6 +90,7 @@ final class ConfigIO {
             Toast.makeText(a, "没有找到 key=value 配置行", Toast.LENGTH_SHORT).show();
             return;
         }
+        java.util.LinkedHashMap<String, Object> values = new java.util.LinkedHashMap<>();
         int applied = 0;
         for (String kv : raw.split("\\|")) {
             int i = kv.indexOf('=');
@@ -97,14 +98,16 @@ final class ConfigIO {
             String k = kv.substring(0, i).trim();
             String v = kv.substring(i + 1).trim();
             if (Config.K_CUSTOM.equals(k)) {
-                Config.setCustomRules(a, Config.decodeCustomRules(v));
+                values.put(k, ConfigCodec.decodeCustomRules(v));
                 applied++;
             } else if (Config.hasBooleanKey(k)
                     && ("true".equals(v) || "false".equals(v))) {
-                Config.uiSet(a, k, "true".equals(v));
+                values.put(k, Boolean.valueOf("true".equals(v)));
                 applied++;
             }
         }
+        // 一次性写盘 + 一次 settings 同步：原先每个键都触发一次 root shell，满配置时很慢
+        Config.applyImported(a, values);
         Toast.makeText(a, "已导入 " + applied + " 项，正在热重载", Toast.LENGTH_SHORT).show();
         a.scheduleHotReload(null);
     }

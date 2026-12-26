@@ -357,6 +357,8 @@ public final class Config {
     /** 迁移标记：每个迁移只跑一次。放在独立偏好里，不跟着 pg 一起同步进 Settings */
     private static final String K_MIGRATED_1613 = "migrated_1613";
     private static final String PREFS_MIGRATION = "pg_migration";
+    /** 2.1.4：自定义规则二次编码的一次性修复标记。 */
+    private static final String K_MIGRATED_RULES_214 = "custom_rules_encoding_214";
 
     /**
      * 1.6.13 把三个开关并进两个，旧键不再被读取。升级时把旧键上的选择搬过去：
@@ -468,17 +470,21 @@ public final class Config {
                 if (i <= 0) continue;
                 String k = kv.substring(0, i).trim();
                 String val = kv.substring(i + 1).trim();
-                map.put(k, K_CUSTOM.equals(k) ? urlDecode(val) : val);
+                map.put(k, K_CUSTOM.equals(k) ? ConfigCodec.decodeCustomRules(val) : val);
             }
         }
         for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+            // __ 前缀是本地私有键（迁移标记、备份），不进 settings 共享串
+            if (e.getKey().startsWith("__")) continue;
             Object v = e.getValue();
             if (v instanceof Boolean) map.put(e.getKey(), String.valueOf(v));
             else if (v instanceof String) map.put(e.getKey(), (String) v);
         }
-        Object localChanged = sp.getAll().get(changed);
-        map.put(changed, localChanged instanceof String
-                ? (String) localChanged : String.valueOf(sp.getBoolean(changed, false)));
+        if (changed != null) {
+            Object localChanged = sp.getAll().get(changed);
+            map.put(changed, localChanged instanceof String
+                    ? (String) localChanged : String.valueOf(sp.getBoolean(changed, false)));
+        }
 
         final StringBuilder sb = new StringBuilder();
         for (java.util.Map.Entry<String, String> e : map.entrySet()) {
@@ -493,7 +499,7 @@ public final class Config {
         if (sb.length() == 0) return;
         final String dump = sb.toString();
         int code = Shell.run("settings put global " + GLOBAL_KEY + " " + Shell.q(dump));
-        if (code != 0) Logs.i("config sync failed: exit=" + code + " key=" + changed);
+        if (code != 0) Logs.i("config sync failed: exit=" + code + " key=" + String.valueOf(changed));
         });
     }
 
@@ -605,7 +611,7 @@ public final class Config {
                 if (i <= 0) continue;
                 String k = kv.substring(0, i).trim();
                 String val = kv.substring(i + 1).trim();
-                if (K_CUSTOM.equals(k)) CUSTOM = urlDecode(val);
+                if (K_CUSTOM.equals(k)) CUSTOM = ConfigCodec.decodeCustomRules(val);
                 else REMOTE.put(k, "true".equals(val));
             }
         } catch (Throwable t) {
@@ -620,13 +626,45 @@ public final class Config {
         syncOut(ctx, sp, K_CUSTOM);
     }
 
+    /** 批量导入：一次写盘、一次 settings 同步，避免每个键都 fork 一次 root shell。 */
+    public static void applyImported(Context ctx, java.util.Map<String, Object> values) {
+        if (values == null || values.isEmpty()) return;
+        SharedPreferences sp = ui(ctx);
+        SharedPreferences.Editor ed = sp.edit();
+        for (java.util.Map.Entry<String, Object> e : values.entrySet()) {
+            Object v = e.getValue();
+            if (v instanceof Boolean) ed.putBoolean(e.getKey(), (Boolean) v);
+            else if (v instanceof String) ed.putString(e.getKey(), (String) v);
+        }
+        ed.apply();
+        invalidateCache();
+        syncOut(ctx, sp, null);
+    }
+
+    /**
+     * 一次性迁移：旧版导入把自定义规则二次编码，升级后界面会显示 %xx。
+     * 标记与迁移前的原值都放独立偏好（PREFS_MIGRATION），不写进 Settings.Global。
+     */
+    public static void migrateLegacyRules(Context ctx) {
+        SharedPreferences done = ctx.getSharedPreferences(PREFS_MIGRATION, Context.MODE_PRIVATE);
+        if (done.getBoolean(K_MIGRATED_RULES_214, false)) return;
+        SharedPreferences sp = ui(ctx);
+        String v = sp.getString(K_CUSTOM, "");
+        String migrated = ConfigCodec.migrateLegacy(v);
+        boolean changed = !migrated.equals(v == null ? "" : v);
+        if (changed) {
+            sp.edit().putString(K_CUSTOM, migrated).apply();
+            done.edit().putString("custom_rules_backup_214", v).apply();
+            invalidateCache();
+            syncOut(ctx, sp, K_CUSTOM);
+            Logs.i("custom rules migrated: legacy double-encoding fixed");
+        }
+        done.edit().putBoolean(K_MIGRATED_RULES_214, true).apply();
+    }
+
     /** 界面读取：本地优先，被清过时回落到 Settings 里的同一份配置 */
     static boolean hasBooleanKey(String key) {
         return DEFAULTS.containsKey(key);
-    }
-
-    static String decodeCustomRules(String value) {
-        return ConfigCodec.decodeCustomRules(value);
     }
 
     public static String customRulesRaw(Context ctx) {
@@ -639,7 +677,7 @@ public final class Config {
                 for (String kv : all.split("\\|")) {
                     int i = kv.indexOf('=');
                     if (i > 0 && K_CUSTOM.equals(kv.substring(0, i).trim())) {
-                        return urlDecode(kv.substring(i + 1).trim());
+                        return ConfigCodec.decodeCustomRules(kv.substring(i + 1).trim());
                     }
                 }
             }
@@ -676,22 +714,6 @@ public final class Config {
             out.add(item);
         }
         return out;
-    }
-
-    private static String urlEncode(String s) {
-        try {
-            return java.net.URLEncoder.encode(s, "UTF-8");
-        } catch (Throwable t) {
-            return s;
-        }
-    }
-
-    private static String urlDecode(String s) {
-        try {
-            return java.net.URLDecoder.decode(s, "UTF-8");
-        } catch (Throwable t) {
-            return s;
-        }
     }
 
     public static int size() {

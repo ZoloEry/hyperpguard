@@ -36,6 +36,14 @@ public final class PureTest {
         eq("编码文本不会二次编码", encodedRules,
                 ConfigCodec.encodeCustomRules(ConfigCodec.decodeCustomRules(encodedRules)));
 
+        // ---- ConfigCodec：非法 % 不抛异常；旧版二次编码迁移 ----
+        eq("decode 单个百分号", "100%", ConfigCodec.decodeCustomRules("100%"));
+        eq("decode 非法转义原样返回", "a%zzb", ConfigCodec.decodeCustomRules("a%zzb"));
+        eq("migrate 无百分号不动", "example.com/path", ConfigCodec.migrateLegacy("example.com/path"));
+        eq("migrate 单次编码解一层", "a b", ConfigCodec.migrateLegacy("a%20b"));
+        eq("migrate 二次编码只解一层", "a%20b", ConfigCodec.migrateLegacy("a%2520b"));
+        eq("migrate 空值", "", ConfigCodec.migrateLegacy(""));
+
         // ---- LogTools.blockStats ----
         eq("blockStats(空)", "", LogTools.blockStats(""));
         String log = "E HyperPGuard: blocked by HyperPGuard: tracking.miui.com /p\n"
