@@ -15,7 +15,7 @@ public final class Config {
 
     public static final String PKG = "io.github.vivibibi30.hyperpguard";
     public static final String PREFS = "pg";
-    public static final String VERSION = "2.1.3";
+    public static final String VERSION = "2.1.4";
 
     /* 全局 */
     public static final String K_MASTER = "master";
